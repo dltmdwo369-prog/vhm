@@ -1,5 +1,14 @@
 # ChatGPT 시각 개선판 — 변경 및 검증 기록
 
+## 2026-11-22 — Python 없는 단일 HTML PHIS 시뮬레이터
+
+- `_dev/phis-simulator/phis-simulator-standalone.html` 추가. 기존 화면·theme-v2·시뮬레이터 코드·PAD 예제를 파일 안에 포함하며 서버/CDN/API 요청 없이 로컬 file:에서 실행. 운영 index/src/ui-source/설정/인증/DB는 변경하지 않음.
+- 기존 고정 DOM ID, 정확 검색·동명이인·중복 중단, 우클릭·방문서비스 입력, 가상 저장·재조회·작업 ID 중복 방지/충돌·실패 시험 유지. 기존 개발 서버용 실행과 PAD 예제도 호환. file: 전용 표식 확인 및 HTTP로 제공된 단일 파일 비활성화, 인라인 SHA-256 CSP·외부 통신 차단 적용.
+- 단일 파일 안에 실행·PAD 제한 안내 및 선택/복사 가능한 최신 예제 포함. 구형 브라우저 API의 가상 ID/사본 처리 대체 경로 제공. 원본에서 결정적으로 재생성하는 `npm run build:phis-standalone` 및 `--check` 추가. 파일은 운영 Pages 제외 디렉터리에 유지.
+- 실행 방법과 file:/// 브라우저 확장·기관 정책 제한은 docs/PHIS_SIMULATOR.md 참조. Windows 보안 PC의 Python/보안 정책 설치·변경을 요구하지 않음.
+
+검증: 전체 자동 테스트 732개 PASS(기존 700 + 단일 HTML 32), 실패 0. 단일 파일 테스트는 VHM_STANDALONE_BROWSER로 Edge 실행 파일을 지정하고, 기존 테스트는 기존 Chromium을 유지해 전체 실행. 실제 Microsoft Edge Linux 155에서 HTML 하나만 있는 공백·한글 경로를 file:///로 열어 전체 동작과 320/390/768/1440px, 외부 요청·저장소 미사용을 검증. 클라우드 기본 Chromium은 파일 접근 관리 정책으로 차단되어 정책을 변경하지 않고 별도 Edge로 검사. 보건소 Windows Edge 및 실제 PAD 확장 연결/JavaScript 작업 실행은 미검증. 실제 PHIS·실제 개인정보는 사용하지 않음.
+
 ## 2026-11-22 — 개발 전용 가상 PHIS 시뮬레이터
 
 - 명시적 --development 실행·127.0.0.1 바인딩 개발 서버의 /phis-simulator 추가. 운영 페이지/설정/원본 모듈/쓰기 API는 제공하지 않고 Host/Origin/경로 허용 목록·CSP·no-store·프레임 차단 적용. _dev 소스는 GitHub Pages에서 제외하며 운영 index·src·DB·인증 코드는 변경하지 않음.

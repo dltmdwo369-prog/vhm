@@ -2,7 +2,30 @@
 
 실제 PHIS에 연결하지 않습니다. 기존 상담메모·Google 계정·Drive·운영 DB·PHIS 요청 대기열과 연결되지 않는 독립 개발 도구입니다. 가상 기록의 **SAVED는 실제 PHIS 저장을 뜻하지 않습니다.**
 
-## 실행·접속
+## Python 없이 실행 — 단일 HTML (권장)
+
+생성 파일: [`_dev/phis-simulator/phis-simulator-standalone.html`](../_dev/phis-simulator/phis-simulator-standalone.html)
+
+1. 이 파일 하나만 보안 PC의 허용된 폴더에 저장합니다. GitHub 파일 미리보기 화면을 저장하지 말고 **Download raw file**로 HTML 원본을 받으세요.
+2. 파일 우클릭 → **연결 프로그램 → Microsoft Edge**로 엽니다. Edge에서 Ctrl+O로 선택해도 됩니다. 주소는 `file:///C:/.../phis-simulator-standalone.html` 형태입니다.
+3. 상태 **READY**를 확인하고 아래 기본 절차대로 지정된 가상정보만 사용합니다. 파일 안의 **PAD 예제 보기 → 예제 전체 선택**에서 Ctrl+C로 예제를 복사할 수 있습니다.
+
+Python·Node·웹 서버·인터넷·CDN·API 연결 없이 동작합니다. CSS, JavaScript, PAD 예제를 모두 포함하며 다른 파일을 함께 복사할 필요가 없습니다. 같은 파일의 다른 창끼리도 가상 기록을 공유하지 않습니다. 새로고침·닫기 시 기록이 사라지므로 보존용 도구로 사용하지 마세요. 실제 개인정보를 입력할 수 있는 권한을 부여하지 않습니다.
+
+**file:///와 PAD 제한:** Edge에서 수동으로 열리는 것과 PAD가 해당 탭에 연결하여 웹 JavaScript를 실행하는 것은 별개입니다. Power Automate 브라우저 확장의 파일 URL 접근 허용 여부, PAD/Edge 버전, 기관의 관리 정책에 따라 로컬 파일 웹 자동화가 제한될 수 있습니다. 허용된 경우 `edge://extensions`의 해당 확장 세부정보에서 파일 URL 접근 설정을 확인하세요. 설정이 없거나 잠겨 있으면 보안 정책을 우회하거나 해제하지 말고 기관 전산 담당자에게 승인된 파일 접근 또는 실행 방식을 문의하세요. PAD의 기존 브라우저 연결 동작과 JavaScript 작업에서 반환 JSON의 `ok`, `readbackVerified`, `duplicateSafe`를 실제로 확인해야 합니다. 단순 READY/SAVED 표시는 PAD 연결 성공이나 실제 PHIS 입력 성공을 뜻하지 않습니다.
+
+Edge 자체에서 `ERR_BLOCKED_BY_ADMINISTRATOR`가 나오면 파일 열기가 관리 정책으로 차단된 것입니다. Python 미설치 오류와는 다른 사유이며, 이 HTML 수정만으로 해결할 수 없습니다. 기관에서 허용한 실행 방법을 요청하세요.
+
+단일 HTML은 로컬 파일에서만 활성화됩니다. 같은 파일을 HTTP(S) 서버에 올리면 비활성화되며, 운영 Pages에는 배포하지 않습니다. 기존 개발 서버 실행은 아래 선택지로 그대로 유지합니다.
+
+개발자가 원본 수정 후 단일 파일을 다시 만들 때만 Node가 필요합니다:
+
+    npm run build:phis-standalone
+    node _dev/build_phis_standalone.cjs --check
+
+빌더는 기존 가상 화면·스타일·로직·PAD 예제를 합치며 인라인 코드의 SHA-256 CSP를 생성합니다. 외부 자원·통신은 CSP로 차단합니다. 원본을 수정한 경우 생성 파일도 함께 커밋하세요. 기존 `build_site.py`나 운영 빌드에는 연결하지 않습니다.
+
+## Python 로컬 서버 실행·접속 (선택)
 
 PAD를 실행할 PC에 이 저장소와 Python 3가 필요합니다. 별도 Python 패키지나 DB 설치는 필요하지 않습니다.
 
@@ -121,7 +144,7 @@ Windows의 PAD와 Chrome/Edge의 승인된 Power Automate 브라우저 확장이
 
 전체 10단계 예제는 [_dev/phis-simulator/pad-example.js](../_dev/phis-simulator/pad-example.js)의 **ExecuteScript** 함수입니다. 내용을 액션에 복사합니다. 반환 JSON의 ok / status / readbackVerified / duplicateSafe / jobId / recordId를 확인하세요.
 
-이 예제는 localhost, 개발 표식, 가상 DOM을 먼저 확인합니다. 운영 호스트에서는 WRONG_ENVIRONMENT를 반환하고 조작하지 않습니다. 검색 결과가 2건 이상이면 첫 번째 결과를 임의 선택하지 않습니다. 작업 ID는 고정이므로 같은 창에서 여러 번 실행해도 같은 가상 기록을 재사용합니다.
+이 예제는 로컬 개발 서버 또는 전용 단일 HTML의 file: 실행 조건, 개발 표식, 가상 DOM을 먼저 확인합니다. 운영 호스트에서는 WRONG_ENVIRONMENT를 반환하고 조작하지 않습니다. 검색 결과가 2건 이상이면 첫 번째 결과를 임의 선택하지 않습니다. 작업 ID는 고정이므로 같은 창에서 여러 번 실행해도 같은 가상 기록을 재사용합니다.
 
 개별 PAD 액션으로 나누려면 value 설정 후 input과 change 이벤트를 모두 발생시키고, 버튼의 click 메서드와 상세정보의 contextmenu 이벤트를 사용합니다. 키보드 Shift+F10, 실제 우클릭, 화면의 메뉴 열기 버튼도 같은 메뉴를 엽니다. alert나 팝업 대기는 사용하지 않습니다.
 
@@ -146,3 +169,11 @@ Windows의 PAD와 Chrome/Edge의 승인된 Power Automate 브라우저 확장이
 tests/test-phis-simulator.js는 실제 loopback 개발 서버와 Chromium을 구동하여 고정 선택자, JavaScript/실제 우클릭, 정확 검색·동명이인·중복 중단, 저장/재조회/중복 방지/충돌, 필수값, 실패/불일치, XSS, 새로고침 초기화, 저장소/외부 전송 미사용, 개발 접근 제한, PAD 예제와 1440/768/390/320px 화면을 검증합니다.
 
 Linux 클라우드에서는 Windows Power Automate Desktop 자체를 실행하지 않았습니다. 실제 PHIS·기관 보안망·실제 개인정보·운영 DB·실제 사용자 Google 계정 검증도 하지 않았습니다. PAD 브라우저 확장과 JavaScript 액션의 실제 호환성은 대상 Windows PC에서 추가 확인해야 합니다.
+
+### 단일 HTML 검증 (2026-11-22)
+
+`tests/test-phis-simulator-standalone.js`는 공백·한글 경로의 임시 폴더에 HTML 하나만 복사하고 실제 `file:///`로 열어 검사합니다. Microsoft Edge Linux 155에서 실행하여 고정 ID, DOM-only PAD 예제, 실제·JavaScript 우클릭, 검색·동명이인·중복 중단, 저장·재조회·충돌·실패, XSS, 메모리 초기화, 네트워크·저장소 미사용, 320/390/768/1440px 배치, 구형 API 대체 경로 및 HTTP에서 비활성화를 검증합니다. 브라우저 엔진을 지정하려면 `VHM_STANDALONE_BROWSER`에 해당 실행 파일 경로를 설정합니다.
+
+클라우드의 기본 Chromium에는 파일 URL을 막는 관리 정책이 있어 직접 파일 열기가 거부되었습니다. 정책 변경 없이 개발 환경의 별도 Edge 실행 파일로 검증했습니다. 보건소 Windows Edge 및 실제 PAD 확장/JavaScript 액션은 이 환경에서 검증하지 못했습니다. 기관 PC에서의 파일 열기 및 PAD 연결은 위 절차로 추가 확인해야 합니다.
+
+전체 회귀 검증: `VHM_STANDALONE_BROWSER=/path/to/msedge npm test` — 732개 PASS(기존 700 + 단일 HTML 32), 실패 0. 기존 일정·상담메모·Drive·암호화·연계·교육자료 테스트는 기존 Chromium 설정을 유지했습니다. 운영 index.html/site/index.html·src·ui-source·OAuth 설정·build_site.py·Pages 설정에는 변경이 없습니다.

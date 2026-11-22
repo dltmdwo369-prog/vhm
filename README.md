@@ -45,7 +45,9 @@ PHIS 기록 요청은 [사용·보안·향후 처리기 계약 문서](docs/PHIS
 
 ## 개발 전용 PHIS 시뮬레이터
 
-실제 PHIS·운영 DB에 연결하지 않는 localhost 전용 가상 화면입니다. Python 3로 `npm run dev:phis` 또는 `python3 _dev/serve_phis_simulator.py --development`를 실행하고 `http://127.0.0.1:8787/phis-simulator`에 접속합니다. Windows는 `py -3 _dev\serve_phis_simulator.py --development`를 사용할 수 있습니다. 운영 메뉴·빌드에는 포함하지 않습니다. [DOM 계약·PAD 예제·제한 안내](docs/PHIS_SIMULATOR.md)를 참고하세요.
+실제 PHIS·운영 DB에 연결하지 않는 가상 화면입니다. **Python 없이 사용:** [`phis-simulator-standalone.html`](_dev/phis-simulator/phis-simulator-standalone.html) 하나를 저장해 Edge로 직접 엽니다. 모든 CSS·JavaScript·PAD 예제가 포함되어 인터넷/서버가 필요 없습니다. `file:///`에서 PAD 연결은 기관의 확장 프로그램·파일 접근 정책에 따라 제한될 수 있습니다. 단일 파일 재생성은 개발 환경에서 `npm run build:phis-standalone`을 사용합니다.
+
+기존 서버 방식도 유지합니다. Python 3로 `npm run dev:phis` 또는 `python3 _dev/serve_phis_simulator.py --development`를 실행하고 `http://127.0.0.1:8787/phis-simulator`에 접속합니다. Windows는 `py -3 _dev\serve_phis_simulator.py --development`를 사용할 수 있습니다. 운영 메뉴·빌드에는 포함하지 않습니다. [DOM 계약·PAD 예제·제한 안내](docs/PHIS_SIMULATOR.md)를 참고하세요.
 
 ## 빌드·배포
 1. 소스(`ui-source/`, `src/`) 수정

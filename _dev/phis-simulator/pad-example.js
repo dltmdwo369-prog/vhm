@@ -1,10 +1,13 @@
 // Paste into PAD "Run JavaScript function on web page". Synthetic local page only.
 function ExecuteScript() {
   const reply = value => JSON.stringify(value);
-  if (!['localhost','127.0.0.1'].includes(location.hostname)
-      || location.protocol !== 'http:'
-      || document.documentElement.dataset.simulator !== 'phis-v1'
-      || document.querySelector('meta[name="vhm-phis-development"]')?.content !== 'enabled-by-local-development-server') {
+  const marker = document.querySelector('meta[name="vhm-phis-development"]')?.content;
+  const localServer = ['localhost','127.0.0.1'].includes(location.hostname)
+    && location.protocol === 'http:' && marker === 'enabled-by-local-development-server';
+  const localFile = location.protocol === 'file:' && location.hostname === ''
+    && marker === 'enabled-local-standalone-file';
+  if ((!localServer && !localFile) || window.top !== window.self
+      || document.documentElement.dataset.simulator !== 'phis-v1') {
     return reply({ok:false,status:'WRONG_ENVIRONMENT'});
   }
   if (!document.querySelector('#simulator-controls') || document.querySelector('#simulator-controls').disabled) {

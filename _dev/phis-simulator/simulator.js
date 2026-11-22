@@ -2,10 +2,14 @@
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
-  const allowedHost = ['127.0.0.1', 'localhost'].includes(location.hostname);
-  const development = document.querySelector('meta[name="vhm-phis-development"]')?.content === 'enabled-by-local-development-server';
-  if (!allowedHost || location.protocol !== 'http:' || !development || window.top !== window.self) {
-    $('automation-message').textContent = 'localhost 전용 개발 서버에서 실행하세요. 이 경로는 운영용 기능이 아닙니다.';
+  const marker = document.querySelector('meta[name="vhm-phis-development"]')?.content;
+  const localServer = ['127.0.0.1', 'localhost'].includes(location.hostname)
+    && location.protocol === 'http:' && marker === 'enabled-by-local-development-server';
+  const localFile = location.protocol === 'file:' && location.hostname === ''
+    && marker === 'enabled-local-standalone-file';
+  if ((!localServer && !localFile) || window.top !== window.self
+      || document.documentElement.dataset.simulator !== 'phis-v1') {
+    $('automation-message').textContent = '전용 로컬 개발 서버 또는 단일 HTML 파일을 직접 열어 실행하세요. 운영용 기능이 아닙니다.';
     $('menu-visit-service').disabled = true;
     return;
   }
@@ -18,7 +22,8 @@
   const EXAMPLE = '혈압 측정 및 복약 상태 확인. 저염식 교육 실시.';
   const records = new Map();
   let matches = [], selected = null, editorOpen = false, sequence = 0, lastSearch = null;
-  const clone = value => structuredClone(value);
+  const clone = value => typeof structuredClone === 'function' ? structuredClone(value) : JSON.parse(JSON.stringify(value));
+  let jobSequence = 0;
   const node = (tag, value, id) => {
     const element = document.createElement(tag);
     if (value != null) element.textContent = String(value);
@@ -203,7 +208,7 @@
     status(verified ? 'READBACK_OK' : 'READBACK_FAILED', verified ? '가상 저장소에서 원문·대상자·작업 ID를 다시 확인했습니다.' : '가상 재조회 내용이 일치하지 않습니다.', verified ? stored : null);
   }
   function newJob() {
-    $('job-id').value = 'sim-job-' + crypto.randomUUID();
+    $('job-id').value = 'sim-job-' + (typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : Date.now().toString(36) + '-' + (++jobSequence));
     if (editorOpen) status('EDITING', '새 테스트 작업 ID를 만들었습니다. 가상 기록은 아직 저장하지 않았습니다.');
   }
   function describeScenario() {

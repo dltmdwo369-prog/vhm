@@ -4,7 +4,8 @@
   "scripts": {
     "build": "python3 build_site.py",
     "test": "node tests/run-tests.cjs",
-    "dev:phis": "python3 _dev/serve_phis_simulator.py --development"
+    "dev:phis": "python3 _dev/serve_phis_simulator.py --development",
+    "build:phis-standalone": "node _dev/build_phis_standalone.cjs"
   },
   "devDependencies": {
     "playwright": "1.65.1"
