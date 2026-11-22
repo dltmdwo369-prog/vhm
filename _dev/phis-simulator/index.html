@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko" data-environment="development" data-simulator="phis-v1">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="vhm-phis-development" content="__VHM_DEVELOPMENT_ONLY__">
+  <title>가상 PHIS · 개발 전용 자동화 테스트</title>
+  <link rel="stylesheet" href="/phis-simulator/assets/theme.css">
+  <link rel="stylesheet" href="/phis-simulator/assets/simulator.css">
+  <script src="/phis-simulator/assets/simulator.js" defer></script>
+</head>
+<body>
+<main class="sim-shell">
+  <header class="sim-header"><span class="sim-badge">개발·가상 데이터 전용</span><h1>PHIS 방문서비스 입력 시뮬레이터</h1><p>Power Automate Desktop의 화면 조작 순서를 검증하는 가상 화면입니다. 실제 PHIS와 연결되지 않습니다.</p></header>
+  <aside class="sim-warning"><b>실제 개인정보·주민등록번호·PHIS 접속정보를 입력하지 마세요.</b><p>지정된 가상 이름·생년월일만 사용하세요. 기록은 이 창의 메모리에만 생성되며 새로고침하면 모두 사라집니다. 운영 사이트의 로그인·상담메모·Drive·DB는 사용하지 않습니다.</p></aside>
+  <section class="sim-status" aria-label="자동화 상태"><b id="automation-status" role="status" aria-live="polite" data-status="DEVELOPMENT_ONLY">DEVELOPMENT_ONLY</b><p id="automation-message">로컬 개발 서버에서만 시작할 수 있습니다.</p></section>
+  <fieldset id="simulator-controls" disabled>
+    <legend class="visually-hidden">가상 PHIS 조작</legend>
+    <div class="sim-tools"><label>검색 시험 시나리오<select id="simulation-scenario"><option value="normal">기본 가상 대상자 3명</option><option value="same-name">동명이인 · 생년월일로 구분</option><option value="duplicate">동일 이름·생년월일 2건 · 중단</option></select></label><label>저장 시험<select id="simulation-save-mode"><option value="normal">정상 저장·재조회</option><option value="fail">저장 실패(가상)</option><option value="readback-mismatch">재조회 내용 불일치(가상)</option></select></label><button id="btn-reset-simulator" type="button">전체 가상 기록 초기화</button></div>
+    <p id="scenario-description" class="sim-hint"></p>
+    <nav class="sim-tabs" aria-label="가상 PHIS 탭"><button id="tab-patients" type="button" role="tab" aria-selected="true" aria-controls="patients-panel">대상자 관리</button></nav>
+    <section class="sim-card" id="patients-panel" role="tabpanel" aria-labelledby="tab-patients">
+      <h2>대상자 검색</h2>
+      <form id="patient-search" novalidate>
+        <div class="sim-search"><label>이름<input id="search-name" autocomplete="off" spellcheck="false" value="김테스트" maxlength="40"></label><label>생년월일<input id="search-birth" type="date" value="1955-03-12"></label><button id="btn-search" type="submit" class="primary">검색</button></div>
+      </form>
+      <p class="sim-hint">이름과 생년월일이 모두 정확히 같아야 합니다. 2건 이상이면 대상자를 선택하거나 저장할 수 없습니다.</p>
+      <div id="search-results" aria-label="대상자 검색 결과" data-match-count="0"></div>
+    </section>
+    <section class="sim-card"><h2>선택한 대상자 정보</h2><div id="patient-detail" tabindex="0" role="region" aria-label="선택한 가상 대상자" data-patient-id=""><p>검색 후 대상자를 선택하세요.</p></div><button id="btn-open-visit-menu" type="button" disabled>메뉴 열기 (우클릭과 동일)</button><p class="sim-hint">선택 정보에서 우클릭하거나 Shift+F10을 누릅니다. JavaScript contextmenu 이벤트도 같은 메뉴를 엽니다.</p></section>
+    <section class="sim-card" id="visit-panel" hidden><h2>가상 방문서비스 입력</h2><form id="visit-form" novalidate><label>테스트 작업 ID<input id="job-id" autocomplete="off" spellcheck="false" maxlength="100" aria-describedby="job-hint"></label><p id="job-hint" class="sim-hint">sim-job-로 시작하는 테스트 ID만 허용합니다. 같은 ID와 같은 내용은 한 번만 저장됩니다.</p><label>기타사항<textarea id="visit-memo" rows="5" maxlength="5000" autocomplete="off" spellcheck="false" placeholder="혈압 측정 및 복약 상태 확인. 저염식 교육 실시."></textarea></label><p id="memo-state" class="sim-hint" aria-live="polite">0자 · 가상 메모만 입력하세요.</p><div class="sim-actions"><button id="btn-example-memo" type="button">가상 예시 메모 넣기</button><button id="btn-new-job" type="button">새 테스트 작업 ID</button><button id="btn-save-visit" type="submit" class="primary" disabled>저장</button></div></form></section>
+    <section class="sim-card"><h2>생성된 가상 기록 재조회</h2><p>이 창의 저장 기록: <b id="saved-record-count">0</b>건</p><div class="sim-search"><label>조회할 테스트 작업 ID<input id="lookup-job-id" autocomplete="off" spellcheck="false"></label><button id="btn-readback" type="button">작업 ID로 재조회</button></div><div id="record-readback" data-verified="false" data-job-id="" data-record-id="" data-patient-id=""><p>아직 조회한 가상 기록이 없습니다.</p></div></section>
+  </fieldset>
+  <footer class="sim-hint">이 화면과 SAVED는 가상 시뮬레이터의 상태입니다. 실제 PHIS 기록 생성·승인·처리 완료를 뜻하지 않습니다.</footer>
+</main>
+<div id="patient-context-menu" class="sim-context" role="menu" aria-label="가상 대상자 메뉴" hidden><button id="menu-visit-service" type="button" role="menuitem">방문서비스 입력</button></div>
+</body>
+</html>

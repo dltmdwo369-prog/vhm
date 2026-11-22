@@ -43,6 +43,10 @@ PHIS 기록 요청은 [사용·보안·향후 처리기 계약 문서](docs/PHIS
 
 | `legacy/Code.gs` | 중단된 Apps Script 버전(업무 PC에서 script.google.com이 막혀 중단) |
 
+## 개발 전용 PHIS 시뮬레이터
+
+실제 PHIS·운영 DB에 연결하지 않는 localhost 전용 가상 화면입니다. Python 3로 `npm run dev:phis` 또는 `python3 _dev/serve_phis_simulator.py --development`를 실행하고 `http://127.0.0.1:8787/phis-simulator`에 접속합니다. Windows는 `py -3 _dev\serve_phis_simulator.py --development`를 사용할 수 있습니다. 운영 메뉴·빌드에는 포함하지 않습니다. [DOM 계약·PAD 예제·제한 안내](docs/PHIS_SIMULATOR.md)를 참고하세요.
+
 ## 빌드·배포
 1. 소스(`ui-source/`, `src/`) 수정
 2. `python3 build_site.py` → `site/index.html` 생성 (현재 소스와 재생성 결과의 일치 확인; **원격 배포본과는 다를 수 있음**)
