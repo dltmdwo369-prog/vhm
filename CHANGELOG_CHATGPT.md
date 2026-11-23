@@ -1,5 +1,12 @@
 # ChatGPT 시각 개선판 — 변경 및 검증 기록
 
+## 2026-11-23 — 삐콤씨 영양제 현장 선별 체크리스트 PDF
+
+- 제공된 1쪽 PDF 원본을 `education/becom-c-elder-screening-checklist.pdf`로 추가하고 교육자료 상단에 원본 보기·다운로드 버튼 제공. 기존 질환별 교육자료와 디자인 유지.
+- `src/education.js` 수정 후 `python3 build_site.py`로 재생성하고 루트/site 배포 HTML 및 PDF를 함께 관리. Google 계정·OAuth·사용자 자료는 변경하지 않음.
+
+검증: 기존 교육자료 테스트 12개 PASS, 320/390/768/1440px 및 10개 질환 탐색·인쇄·다운로드 검증. 추가로 루트와 site/ 양쪽의 새 PDF 보기·다운로드가 첨부 원본 바이트와 일치하고 파일명이 올바른지 브라우저로 확인. 운영 Pages 및 Actions API 직접 조회는 개발 환경 프록시 CONNECT 403으로 확인 불가.
+
 ## 2026-11-22 — Python 없는 단일 HTML PHIS 시뮬레이터
 
 - `_dev/phis-simulator/phis-simulator-standalone.html` 추가. 기존 화면·theme-v2·시뮬레이터 코드·PAD 예제를 파일 안에 포함하며 서버/CDN/API 요청 없이 로컬 file:에서 실행. 운영 index/src/ui-source/설정/인증/DB는 변경하지 않음.
