@@ -31,6 +31,10 @@
   const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, '');
   const DRIVE_TOKEN_KEY='vhm-drive-token-v1', SOURCE_TOKEN_KEY='vhm-drive-source-v1', DRIVE_MODE_KEY='vhm-drive-separate-v1';
   const driveTargetKey=()=> 'vhm-drive-target-v1:'+encodeURIComponent(localStorage.getItem('vhm-email')||'');
+  // Persist only the verified account's renewal preference, never its access token.
+  const driveMaintainKey=()=> 'vhm-drive-maintain-v1:'+encodeURIComponent(localStorage.getItem('vhm-email')||'');
+  const maintainDrive=()=>{try{return !!driveTarget()&&localStorage.getItem(driveMaintainKey())===driveTarget();}catch(_){return false;}};
+  const stopDriveMaintain=()=>{try{localStorage.removeItem(driveMaintainKey());}catch(_){}};
   const driveTarget=()=>{try{return localStorage.getItem(driveTargetKey())||'';}catch(_){return '';}};
   let driveSession=null,sourceSession=null,separateDrive=false;
   try{separateDrive=sessionStorage.getItem(DRIVE_MODE_KEY)==='1';driveSession=JSON.parse(sessionStorage.getItem(DRIVE_TOKEN_KEY)||'null');sourceSession=JSON.parse(sessionStorage.getItem(SOURCE_TOKEN_KEY)||'null');}catch(_){separateDrive=true;}
@@ -46,12 +50,12 @@
       if(separateDrive){if(!activeSession(driveSession)||driveSession.owner!==(localStorage.getItem('vhm-email')||'')||driveSession.email!==driveTarget())throw new Error('별도 Drive 연결이 만료되었습니다. 설정에서 다시 연결하세요.');return driveSession.token;}
       if(!this._legacyDrive)throw new Error('Drive 연결이 필요합니다.');return this.token;
     },
-    driveInfo(){return {separate:separateDrive,target:driveTarget(),email:activeSession(driveSession)?driveSession.email:'',owner:driveSession?.owner||'',ready:this.hasDrive,sourceReady:this.valid()&&(activeSession(sourceSession)||this._legacyDrive),busy:this.migrationBusy,expiresAt:driveSession?.verified?driveSession.exp:0};},
+    driveInfo(){return {separate:separateDrive,target:driveTarget(),email:activeSession(driveSession)?driveSession.email:'',owner:driveSession?.owner||'',ready:this.hasDrive,sourceReady:this.valid()&&(activeSession(sourceSession)||this._legacyDrive),busy:this.migrationBusy,renewWanted:separateDrive&&maintainDrive(),expiresAt:driveSession?.verified?driveSession.exp:0};},
     async verifyDrive(owner){
       for(const [which,key]of [['target',DRIVE_TOKEN_KEY],['source',SOURCE_TOKEN_KEY]]){
         let d=which==='target'?driveSession:sourceSession;if(!d)continue;
         if(d.exp<=Date.now()+60000||!this.valid()||(d.owner&&d.owner!==owner)){if(which==='target')driveSession=null;else sourceSession=null;sessionStorage.removeItem(key);continue;}
-        try{const r=await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress),storageQuota',{headers:{Authorization:'Bearer '+d.token}});if(!r.ok)throw new Error('Drive 계정을 확인하지 못했습니다. 다시 연결하세요.');const about=await r.json(),email=String(about.user?.emailAddress||'').trim().toLowerCase(),expected=which==='target'?driveTarget():owner.toLowerCase();if(email!==expected)throw new Error('Drive 계정이 '+expected+'와 다릅니다. 해당 계정으로 다시 연결하세요.');d={...d,email,owner,verified:true};if(which==='target'){driveSession=d;if(window.SERVER)SERVER.resetDriveCache();}else sourceSession=d;sessionStorage.setItem(key,JSON.stringify(d));}catch(e){if(which==='target')driveSession=null;else sourceSession=null;sessionStorage.removeItem(key);this.redirectResult=this.redirectResult||{drive:true};this.redirectResult.driveError=e.message;}
+        try{const r=await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress),storageQuota',{headers:{Authorization:'Bearer '+d.token}});if(!r.ok)throw new Error('Drive 계정을 확인하지 못했습니다. 다시 연결하세요.');const about=await r.json(),email=String(about.user?.emailAddress||'').trim().toLowerCase(),expected=which==='target'?driveTarget():owner.toLowerCase();if(email!==expected)throw new Error('Drive 계정이 '+expected+'와 다릅니다. 해당 계정으로 다시 연결하세요.');d={...d,email,owner,verified:true};if(which==='target'){driveSession=d;try{localStorage.setItem(driveMaintainKey(),email);}catch(_){}if(window.SERVER)SERVER.resetDriveCache();}else sourceSession=d;sessionStorage.setItem(key,JSON.stringify(d));}catch(e){if(which==='target')driveSession=null;else sourceSession=null;sessionStorage.removeItem(key);this.redirectResult=this.redirectResult||{drive:true};this.redirectResult.driveError=e.message;}
       }
     },
     setDriveTarget(email){
@@ -59,9 +63,9 @@
       if(this.migrationBusy)throw new Error('복사 중에는 계정을 변경할 수 없습니다.');
       email=String(email||'').trim().toLowerCase();if(email.length>254||!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email))throw new Error('저장용 Google 계정 이메일을 정확히 입력하세요.');
       const previous=driveTarget();localStorage.setItem(driveTargetKey(),email);
-      if(previous!==email){driveSession=null;sessionStorage.removeItem(DRIVE_TOKEN_KEY);separateDrive=true;sessionStorage.setItem(DRIVE_MODE_KEY,'1');localStorage.setItem(DRIVE_MODE_KEY,'1');if(window.SERVER)SERVER.resetDriveCache();}
+      if(previous!==email){stopDriveMaintain();driveSession=null;sessionStorage.removeItem(DRIVE_TOKEN_KEY);separateDrive=true;sessionStorage.setItem(DRIVE_MODE_KEY,'1');localStorage.setItem(DRIVE_MODE_KEY,'1');if(window.SERVER)SERVER.resetDriveCache();}
     },
-    disconnectDrive(){driveSession=null;sourceSession=null;separateDrive=true;try{sessionStorage.removeItem(DRIVE_TOKEN_KEY);sessionStorage.removeItem(SOURCE_TOKEN_KEY);sessionStorage.setItem(DRIVE_MODE_KEY,'1');localStorage.setItem(DRIVE_MODE_KEY,'1');}catch(_){}if(window.SERVER)SERVER.resetDriveCache();window.dispatchEvent(new Event('vhm-drive-changed'));},
+    disconnectDrive(){stopDriveMaintain();driveSession=null;sourceSession=null;separateDrive=true;try{sessionStorage.removeItem(DRIVE_TOKEN_KEY);sessionStorage.removeItem(SOURCE_TOKEN_KEY);sessionStorage.setItem(DRIVE_MODE_KEY,'1');localStorage.setItem(DRIVE_MODE_KEY,'1');}catch(_){}if(window.SERVER)SERVER.resetDriveCache();window.dispatchEvent(new Event('vhm-drive-changed'));},
     redirectResult: null, redirectUri: REDIRECT,
     load() { try { const t = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null'); if (t && t.exp > Date.now() + 60e3) { this.token = t.token; this.exp = t.exp; this.hasDrive = !!t.drive; } } catch (e) {} },
     valid() { return !!this.token && Date.now() < this.exp - 60e3; },
@@ -118,6 +122,7 @@
     },
     signOut() {
       if(this.migrationBusy){toast('자료 복사가 끝난 뒤 연결을 해제하세요.');return false;}
+      stopDriveMaintain();
       const driveTokens=[driveSession?.token,sourceSession?.token];driveSession=null;sourceSession=null;
       try{sessionStorage.removeItem(DRIVE_TOKEN_KEY);sessionStorage.removeItem(SOURCE_TOKEN_KEY);}catch(_){}
       if (window.CONSULTATIONS) CONSULTATIONS.lock();

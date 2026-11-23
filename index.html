@@ -1016,6 +1016,10 @@ dialog::backdrop { background: rgba(17, 36, 27, .55); backdrop-filter: blur(3px)
   const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, '');
   const DRIVE_TOKEN_KEY='vhm-drive-token-v1', SOURCE_TOKEN_KEY='vhm-drive-source-v1', DRIVE_MODE_KEY='vhm-drive-separate-v1';
   const driveTargetKey=()=> 'vhm-drive-target-v1:'+encodeURIComponent(localStorage.getItem('vhm-email')||'');
+  // Persist only the verified account's renewal preference, never its access token.
+  const driveMaintainKey=()=> 'vhm-drive-maintain-v1:'+encodeURIComponent(localStorage.getItem('vhm-email')||'');
+  const maintainDrive=()=>{try{return !!driveTarget()&&localStorage.getItem(driveMaintainKey())===driveTarget();}catch(_){return false;}};
+  const stopDriveMaintain=()=>{try{localStorage.removeItem(driveMaintainKey());}catch(_){}};
   const driveTarget=()=>{try{return localStorage.getItem(driveTargetKey())||'';}catch(_){return '';}};
   let driveSession=null,sourceSession=null,separateDrive=false;
   try{separateDrive=sessionStorage.getItem(DRIVE_MODE_KEY)==='1';driveSession=JSON.parse(sessionStorage.getItem(DRIVE_TOKEN_KEY)||'null');sourceSession=JSON.parse(sessionStorage.getItem(SOURCE_TOKEN_KEY)||'null');}catch(_){separateDrive=true;}
@@ -1031,12 +1035,12 @@ dialog::backdrop { background: rgba(17, 36, 27, .55); backdrop-filter: blur(3px)
       if(separateDrive){if(!activeSession(driveSession)||driveSession.owner!==(localStorage.getItem('vhm-email')||'')||driveSession.email!==driveTarget())throw new Error('별도 Drive 연결이 만료되었습니다. 설정에서 다시 연결하세요.');return driveSession.token;}
       if(!this._legacyDrive)throw new Error('Drive 연결이 필요합니다.');return this.token;
     },
-    driveInfo(){return {separate:separateDrive,target:driveTarget(),email:activeSession(driveSession)?driveSession.email:'',owner:driveSession?.owner||'',ready:this.hasDrive,sourceReady:this.valid()&&(activeSession(sourceSession)||this._legacyDrive),busy:this.migrationBusy,expiresAt:driveSession?.verified?driveSession.exp:0};},
+    driveInfo(){return {separate:separateDrive,target:driveTarget(),email:activeSession(driveSession)?driveSession.email:'',owner:driveSession?.owner||'',ready:this.hasDrive,sourceReady:this.valid()&&(activeSession(sourceSession)||this._legacyDrive),busy:this.migrationBusy,renewWanted:separateDrive&&maintainDrive(),expiresAt:driveSession?.verified?driveSession.exp:0};},
     async verifyDrive(owner){
       for(const [which,key]of [['target',DRIVE_TOKEN_KEY],['source',SOURCE_TOKEN_KEY]]){
         let d=which==='target'?driveSession:sourceSession;if(!d)continue;
         if(d.exp<=Date.now()+60000||!this.valid()||(d.owner&&d.owner!==owner)){if(which==='target')driveSession=null;else sourceSession=null;sessionStorage.removeItem(key);continue;}
-        try{const r=await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress),storageQuota',{headers:{Authorization:'Bearer '+d.token}});if(!r.ok)throw new Error('Drive 계정을 확인하지 못했습니다. 다시 연결하세요.');const about=await r.json(),email=String(about.user?.emailAddress||'').trim().toLowerCase(),expected=which==='target'?driveTarget():owner.toLowerCase();if(email!==expected)throw new Error('Drive 계정이 '+expected+'와 다릅니다. 해당 계정으로 다시 연결하세요.');d={...d,email,owner,verified:true};if(which==='target'){driveSession=d;if(window.SERVER)SERVER.resetDriveCache();}else sourceSession=d;sessionStorage.setItem(key,JSON.stringify(d));}catch(e){if(which==='target')driveSession=null;else sourceSession=null;sessionStorage.removeItem(key);this.redirectResult=this.redirectResult||{drive:true};this.redirectResult.driveError=e.message;}
+        try{const r=await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress),storageQuota',{headers:{Authorization:'Bearer '+d.token}});if(!r.ok)throw new Error('Drive 계정을 확인하지 못했습니다. 다시 연결하세요.');const about=await r.json(),email=String(about.user?.emailAddress||'').trim().toLowerCase(),expected=which==='target'?driveTarget():owner.toLowerCase();if(email!==expected)throw new Error('Drive 계정이 '+expected+'와 다릅니다. 해당 계정으로 다시 연결하세요.');d={...d,email,owner,verified:true};if(which==='target'){driveSession=d;try{localStorage.setItem(driveMaintainKey(),email);}catch(_){}if(window.SERVER)SERVER.resetDriveCache();}else sourceSession=d;sessionStorage.setItem(key,JSON.stringify(d));}catch(e){if(which==='target')driveSession=null;else sourceSession=null;sessionStorage.removeItem(key);this.redirectResult=this.redirectResult||{drive:true};this.redirectResult.driveError=e.message;}
       }
     },
     setDriveTarget(email){
@@ -1044,9 +1048,9 @@ dialog::backdrop { background: rgba(17, 36, 27, .55); backdrop-filter: blur(3px)
       if(this.migrationBusy)throw new Error('복사 중에는 계정을 변경할 수 없습니다.');
       email=String(email||'').trim().toLowerCase();if(email.length>254||!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email))throw new Error('저장용 Google 계정 이메일을 정확히 입력하세요.');
       const previous=driveTarget();localStorage.setItem(driveTargetKey(),email);
-      if(previous!==email){driveSession=null;sessionStorage.removeItem(DRIVE_TOKEN_KEY);separateDrive=true;sessionStorage.setItem(DRIVE_MODE_KEY,'1');localStorage.setItem(DRIVE_MODE_KEY,'1');if(window.SERVER)SERVER.resetDriveCache();}
+      if(previous!==email){stopDriveMaintain();driveSession=null;sessionStorage.removeItem(DRIVE_TOKEN_KEY);separateDrive=true;sessionStorage.setItem(DRIVE_MODE_KEY,'1');localStorage.setItem(DRIVE_MODE_KEY,'1');if(window.SERVER)SERVER.resetDriveCache();}
     },
-    disconnectDrive(){driveSession=null;sourceSession=null;separateDrive=true;try{sessionStorage.removeItem(DRIVE_TOKEN_KEY);sessionStorage.removeItem(SOURCE_TOKEN_KEY);sessionStorage.setItem(DRIVE_MODE_KEY,'1');localStorage.setItem(DRIVE_MODE_KEY,'1');}catch(_){}if(window.SERVER)SERVER.resetDriveCache();window.dispatchEvent(new Event('vhm-drive-changed'));},
+    disconnectDrive(){stopDriveMaintain();driveSession=null;sourceSession=null;separateDrive=true;try{sessionStorage.removeItem(DRIVE_TOKEN_KEY);sessionStorage.removeItem(SOURCE_TOKEN_KEY);sessionStorage.setItem(DRIVE_MODE_KEY,'1');localStorage.setItem(DRIVE_MODE_KEY,'1');}catch(_){}if(window.SERVER)SERVER.resetDriveCache();window.dispatchEvent(new Event('vhm-drive-changed'));},
     redirectResult: null, redirectUri: REDIRECT,
     load() { try { const t = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null'); if (t && t.exp > Date.now() + 60e3) { this.token = t.token; this.exp = t.exp; this.hasDrive = !!t.drive; } } catch (e) {} },
     valid() { return !!this.token && Date.now() < this.exp - 60e3; },
@@ -1103,6 +1107,7 @@ dialog::backdrop { background: rgba(17, 36, 27, .55); backdrop-filter: blur(3px)
     },
     signOut() {
       if(this.migrationBusy){toast('자료 복사가 끝난 뒤 연결을 해제하세요.');return false;}
+      stopDriveMaintain();
       const driveTokens=[driveSession?.token,sourceSession?.token];driveSession=null;sourceSession=null;
       try{sessionStorage.removeItem(DRIVE_TOKEN_KEY);sessionStorage.removeItem(SOURCE_TOKEN_KEY);}catch(_){}
       if (window.CONSULTATIONS) CONSULTATIONS.lock();
@@ -2232,7 +2237,7 @@ dialog::backdrop { background: rgba(17, 36, 27, .55); backdrop-filter: blur(3px)
  * ===================================================================== */
 (function () {
   'use strict';
-  const KEY = 'vhm-keep', RESUME = 'vhm-resume', FAIL = 'vhm-silent-fail', LEAD_MS = 8 * 60e3;
+  const KEY = 'vhm-keep', RESUME = 'vhm-resume', FAIL = 'vhm-silent-fail', DRIVE_FAIL = 'vhm-drive-silent-fail', LEAD_MS = 8 * 60e3;
   const def = { on: true, from: '08:00', to: '19:00', weekdays: true };
   const pad = n => String(n).padStart(2, '0');
   function cfg() { try { return Object.assign({}, def, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return Object.assign({}, def); } }
@@ -2243,7 +2248,14 @@ dialog::backdrop { background: rgba(17, 36, 27, .55); backdrop-filter: blur(3px)
     const hm = pad(d.getHours()) + ':' + pad(d.getMinutes());
     return hm >= c.from && hm < c.to;
   }
-  function failedRecently() { try { return Date.now() - (+sessionStorage.getItem(FAIL) || 0) < 30 * 60e3; } catch (e) { return false; } }
+  function failedRecently(key=FAIL) { try { return Date.now() - (+sessionStorage.getItem(key) || 0) < 30 * 60e3; } catch (e) { return false; } }
+  function driveOutcome(rr) {
+    if (!rr?.drive) return;
+    try {
+      if (rr.driveError && rr.silent) sessionStorage.setItem(DRIVE_FAIL, String(Date.now()));
+      else if (!rr.driveError) sessionStorage.removeItem(DRIVE_FAIL);
+    } catch (_) {}
+  }
   // 다시 연결하면 페이지를 새로 읽으므로, 저장 안 된 작성 내용이 있으면 미룸
   function busyReason() {
     if(window.VHM_AUTH?.migrationBusy)return 'Drive 자료 복사';
@@ -2270,7 +2282,8 @@ dialog::backdrop { background: rgba(17, 36, 27, .55); backdrop-filter: blur(3px)
   function tick() {
     if (!window.VHM_AUTH || !VHM_AUTH.canSilent() || !inHours() || failedRecently()) return;
     const left = (VHM_AUTH.exp || 0) - Date.now();
-    const drive=VHM_AUTH.driveInfo?.(),driveDue=drive?.separate&&drive.expiresAt>0&&drive.expiresAt-Date.now()<=LEAD_MS;
+    const drive=VHM_AUTH.driveInfo?.(),driveDue=drive?.separate&&!failedRecently(DRIVE_FAIL)
+      && (drive.expiresAt>0&&drive.expiresAt-Date.now()<=LEAD_MS || drive.renewWanted&&!drive.ready);
     if (VHM_AUTH.token && left > LEAD_MS&&!driveDue) { warned = false; return; }
     const kind=left>LEAD_MS&&driveDue?'drive':'base';
     const why = busyReason();
@@ -2279,6 +2292,7 @@ dialog::backdrop { background: rgba(17, 36, 27, .55); backdrop-filter: blur(3px)
   }
   // 처음 열 때: 연결이 없고 업무시간이면 바로 조용히 연결 시도. 시도했으면 true
   function autoStart(rr) {
+    driveOutcome(rr);
     if (rr && rr.silentFailed) { try { sessionStorage.setItem(FAIL, String(Date.now())); } catch (e) {} return false; }
     if (VHM_AUTH.valid() || !VHM_AUTH.canSilent() || !inHours() || failedRecently()) return false;
     refreshNow(); return true;
@@ -2287,20 +2301,22 @@ dialog::backdrop { background: rgba(17, 36, 27, .55); backdrop-filter: blur(3px)
   async function resume() {
     let r = null; try { r = JSON.parse(sessionStorage.getItem(RESUME) || 'null'); sessionStorage.removeItem(RESUME); } catch (e) {}
     if (window.SERVER && SERVER.lockResume && (await SERVER.lockResume()) && window.MEMOLOCK) { await MEMOLOCK.refresh(); await loadEvents().catch(() => {}); }
-    if (!r || Date.now() - r.at > 10 * 60e3) return;
+    driveOutcome(VHM_AUTH.redirectResult);
+    if (!r || Date.now() - r.at > 10 * 60e3) { tick(); return; }
     if (r.selected) S.selected = r.selected;
     if (r.cursor) { const c = new Date(r.cursor); if (!isNaN(c)) { const cur = S.cursor; S.cursor = c; if (!cur || cur.getTime() !== c.getTime()) await loadEvents().catch(() => {}); } }
     render(); if (r.tab && r.tab !== 'cal') showTab(r.tab);
     setTimeout(() => window.scrollTo(0, r.y || 0), 50);
+    tick();
   }
   function settingsHtml() {
     const c = cfg();
-    return `<label class="row" style="gap:8px"><input type="checkbox" id="kaOn"${c.on ? ' checked' : ''}> 업무시간에는 구글 연결을 자동으로 유지</label>
+    return `<label class="row" style="gap:8px"><input type="checkbox" id="kaOn"${c.on ? ' checked' : ''}> 업무시간에는 캘린더·Drive 연결을 자동으로 유지</label>
       <div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap"><label class="row" style="gap:6px">시작 <input type="time" id="kaFrom" value="${c.from}" step="600"></label>
         <label class="row" style="gap:6px">끝 <input type="time" id="kaTo" value="${c.to}" step="600"></label>
         <label class="row" style="gap:6px"><input type="checkbox" id="kaWk"${c.weekdays ? ' checked' : ''}> 평일만</label></div>
-      <p class="hint" style="margin:6px 0 0">구글 연결은 1시간이면 끝납니다. 이 시간 안에는 끝나기 몇 분 전에 구글 화면 없이 조용히 다시 연결하고, 보던 탭과 날짜로 돌아옵니다. 메모 잠금도 열린 상태로 유지됩니다.
-        상담 메모를 쓰고 있거나 창이 열려 있으면 다 마칠 때까지 기다립니다. 이 브라우저에서 구글 로그인이 풀려 있으면 예전처럼 버튼을 눌러야 합니다. 기기(브라우저)마다 따로 정합니다.</p>`;
+      <p class="hint" style="margin:6px 0 0">Google 토큰은 일반적으로 약 1시간 유효합니다. 캘린더와 별도 Drive 계정 모두 위의 동일한 업무시간·평일 설정을 따릅니다. 이 시간 안에는 끝나기 몇 분 전에 구글 화면 없이 조용히 다시 연결하고, 보던 탭과 날짜로 돌아옵니다. 메모 잠금도 열린 상태로 유지됩니다.
+        상담 메모를 쓰고 있거나 창이 열려 있으면 다 마칠 때까지 기다립니다. 각 계정의 Google 로그인이 풀리거나 승인이 필요하면 해당 연결 버튼을 눌러야 합니다. 창을 닫거나 기기가 잠든 동안에는 갱신할 수 없습니다. 기기(브라우저)마다 따로 정합니다.</p>`;
   }
   function bindSettings() {
     const box = document.getElementById('keepSet'); if (!box) return;
@@ -5460,7 +5476,7 @@ window.VHM_SUPPS = [
   return results;
  }
  async function action(fn){if(working)return;working=true;try{await fn();}catch(e){notice=e.message||'Drive 작업에 실패했습니다.';render();}finally{working=false;}}
- function render(){const el=$('#driveAccountSettings');if(!el||!window.VHM_AUTH)return;const expanded=!!el.querySelector('details')?.open;const info=VHM_AUTH.driveInfo();el.className='infobox';el.style.overflowWrap='anywhere';el.innerHTML=`<p>캘린더: <b id="driveCalendarEmail"></b><br>Drive: <b>${esc(info.separate?(info.email||'별도 계정 연결 필요'):'현재 캘린더와 같은 계정')}</b></p><label class="f">저장용 Google 계정 이메일<input id="driveTargetEmail" type="email" autocomplete="off" maxlength="254" value="${esc(info.target)}"${info.busy?' disabled':''}></label><p class="hint">이메일은 이 브라우저에 계정별로 저장하며 공개 소스에 넣지 않습니다. 캘린더 계정·메모 잠금 키는 유지합니다. 로그인 시 작성 중인 화면은 초기화되므로 먼저 저장하세요.</p><div class="row" style="flex-wrap:wrap;gap:8px"><button id="driveAccountConnect" type="button"${info.busy?' disabled':''}>${info.ready&&info.separate?'저장용 Drive 다시 연결':'저장용 Drive 연결'}</button><button id="driveAccountDisconnect" type="button"${info.busy?' disabled':''}>Drive만 연결 해제</button></div><details style="margin-top:10px"><summary>기존 Drive 자료를 새 계정으로 복사</summary><p class="hint">앱의 연계자료·상담 저장본·삭제 표식·첨부·임시보관함을 복사합니다. 원본 삭제·공유 권한 변경은 하지 않습니다. 파일당 20MB 초과·하위 폴더·Google 문서는 개별 이전이 필요합니다. 목록을 검토하고 직접 확인한 경우에만 전송합니다.</p><div class="row" style="flex-wrap:wrap;gap:8px"><button id="driveSourceConnect" type="button"${info.busy?' disabled':''}>기존 Drive 읽기 연결</button><button id="driveMigrationPreview" type="button"${info.busy?' disabled':''}>복사 대상 확인</button></div><div id="driveMigrationPreviewList"></div><label class="row" style="gap:8px"><input id="driveMigrationConfirm" type="checkbox" style="width:auto"${info.busy?' disabled':''}> 기존 자료를 위 새 계정에 복사하는 것을 확인했습니다.</label><button id="driveMigrationApply" type="button" disabled>확인한 자료 복사</button><div id="driveMigrationResults"></div></details><p id="driveAccountNotice" class="hint" role="status"></p>`;
+ function render(){const el=$('#driveAccountSettings');if(!el||!window.VHM_AUTH)return;const expanded=!!el.querySelector('details')?.open;const info=VHM_AUTH.driveInfo();el.className='infobox';el.style.overflowWrap='anywhere';el.innerHTML=`<p>캘린더: <b id="driveCalendarEmail"></b><br>Drive: <b>${esc(info.separate?(info.email||'별도 계정 연결 필요'):'현재 캘린더와 같은 계정')}</b></p><label class="f">저장용 Google 계정 이메일<input id="driveTargetEmail" type="email" autocomplete="off" maxlength="254" value="${esc(info.target)}"${info.busy?' disabled':''}></label><p class="hint">이메일은 이 브라우저에 계정별로 저장하며 공개 소스에 넣지 않습니다. 캘린더 계정·메모 잠금 키는 유지합니다. 캘린더와 같은 ‘연결 유지’ 업무시간 설정으로 자동 재연결합니다. 로그인 시 작성 중인 화면은 초기화되므로 먼저 저장하세요.</p><div class="row" style="flex-wrap:wrap;gap:8px"><button id="driveAccountConnect" type="button"${info.busy?' disabled':''}>${info.ready&&info.separate?'저장용 Drive 다시 연결':'저장용 Drive 연결'}</button><button id="driveAccountDisconnect" type="button"${info.busy?' disabled':''}>Drive만 연결 해제</button></div><details style="margin-top:10px"><summary>기존 Drive 자료를 새 계정으로 복사</summary><p class="hint">앱의 연계자료·상담 저장본·삭제 표식·첨부·임시보관함을 복사합니다. 원본 삭제·공유 권한 변경은 하지 않습니다. 파일당 20MB 초과·하위 폴더·Google 문서는 개별 이전이 필요합니다. 목록을 검토하고 직접 확인한 경우에만 전송합니다.</p><div class="row" style="flex-wrap:wrap;gap:8px"><button id="driveSourceConnect" type="button"${info.busy?' disabled':''}>기존 Drive 읽기 연결</button><button id="driveMigrationPreview" type="button"${info.busy?' disabled':''}>복사 대상 확인</button></div><div id="driveMigrationPreviewList"></div><label class="row" style="gap:8px"><input id="driveMigrationConfirm" type="checkbox" style="width:auto"${info.busy?' disabled':''}> 기존 자료를 위 새 계정에 복사하는 것을 확인했습니다.</label><button id="driveMigrationApply" type="button" disabled>확인한 자료 복사</button><div id="driveMigrationResults"></div></details><p id="driveAccountNotice" class="hint" role="status"></p>`;
   el.querySelector('details').open=expanded;
   let calendarEmail='';try{calendarEmail=localStorage.getItem('vhm-email')||'';}catch(_){}$('#driveCalendarEmail').textContent=calendarEmail||'캘린더 연결 후 확인';$('#driveAccountNotice').textContent=notice||VHM_AUTH.redirectResult?.driveError||'';
   $('#driveAccountConnect').onclick=()=>{try{VHM_AUTH.setDriveTarget($('#driveTargetEmail').value);sessionStorage.setItem('vhm-after-drive','set');VHM_AUTH.request('drive').catch(e=>{notice=e.message;render();});}catch(e){notice=e.message;render();}};

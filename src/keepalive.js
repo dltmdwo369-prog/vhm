@@ -7,7 +7,7 @@
  * ===================================================================== */
 (function () {
   'use strict';
-  const KEY = 'vhm-keep', RESUME = 'vhm-resume', FAIL = 'vhm-silent-fail', LEAD_MS = 8 * 60e3;
+  const KEY = 'vhm-keep', RESUME = 'vhm-resume', FAIL = 'vhm-silent-fail', DRIVE_FAIL = 'vhm-drive-silent-fail', LEAD_MS = 8 * 60e3;
   const def = { on: true, from: '08:00', to: '19:00', weekdays: true };
   const pad = n => String(n).padStart(2, '0');
   function cfg() { try { return Object.assign({}, def, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return Object.assign({}, def); } }
@@ -18,7 +18,14 @@
     const hm = pad(d.getHours()) + ':' + pad(d.getMinutes());
     return hm >= c.from && hm < c.to;
   }
-  function failedRecently() { try { return Date.now() - (+sessionStorage.getItem(FAIL) || 0) < 30 * 60e3; } catch (e) { return false; } }
+  function failedRecently(key=FAIL) { try { return Date.now() - (+sessionStorage.getItem(key) || 0) < 30 * 60e3; } catch (e) { return false; } }
+  function driveOutcome(rr) {
+    if (!rr?.drive) return;
+    try {
+      if (rr.driveError && rr.silent) sessionStorage.setItem(DRIVE_FAIL, String(Date.now()));
+      else if (!rr.driveError) sessionStorage.removeItem(DRIVE_FAIL);
+    } catch (_) {}
+  }
   // 다시 연결하면 페이지를 새로 읽으므로, 저장 안 된 작성 내용이 있으면 미룸
   function busyReason() {
     if(window.VHM_AUTH?.migrationBusy)return 'Drive 자료 복사';
@@ -45,7 +52,8 @@
   function tick() {
     if (!window.VHM_AUTH || !VHM_AUTH.canSilent() || !inHours() || failedRecently()) return;
     const left = (VHM_AUTH.exp || 0) - Date.now();
-    const drive=VHM_AUTH.driveInfo?.(),driveDue=drive?.separate&&drive.expiresAt>0&&drive.expiresAt-Date.now()<=LEAD_MS;
+    const drive=VHM_AUTH.driveInfo?.(),driveDue=drive?.separate&&!failedRecently(DRIVE_FAIL)
+      && (drive.expiresAt>0&&drive.expiresAt-Date.now()<=LEAD_MS || drive.renewWanted&&!drive.ready);
     if (VHM_AUTH.token && left > LEAD_MS&&!driveDue) { warned = false; return; }
     const kind=left>LEAD_MS&&driveDue?'drive':'base';
     const why = busyReason();
@@ -54,6 +62,7 @@
   }
   // 처음 열 때: 연결이 없고 업무시간이면 바로 조용히 연결 시도. 시도했으면 true
   function autoStart(rr) {
+    driveOutcome(rr);
     if (rr && rr.silentFailed) { try { sessionStorage.setItem(FAIL, String(Date.now())); } catch (e) {} return false; }
     if (VHM_AUTH.valid() || !VHM_AUTH.canSilent() || !inHours() || failedRecently()) return false;
     refreshNow(); return true;
@@ -62,20 +71,22 @@
   async function resume() {
     let r = null; try { r = JSON.parse(sessionStorage.getItem(RESUME) || 'null'); sessionStorage.removeItem(RESUME); } catch (e) {}
     if (window.SERVER && SERVER.lockResume && (await SERVER.lockResume()) && window.MEMOLOCK) { await MEMOLOCK.refresh(); await loadEvents().catch(() => {}); }
-    if (!r || Date.now() - r.at > 10 * 60e3) return;
+    driveOutcome(VHM_AUTH.redirectResult);
+    if (!r || Date.now() - r.at > 10 * 60e3) { tick(); return; }
     if (r.selected) S.selected = r.selected;
     if (r.cursor) { const c = new Date(r.cursor); if (!isNaN(c)) { const cur = S.cursor; S.cursor = c; if (!cur || cur.getTime() !== c.getTime()) await loadEvents().catch(() => {}); } }
     render(); if (r.tab && r.tab !== 'cal') showTab(r.tab);
     setTimeout(() => window.scrollTo(0, r.y || 0), 50);
+    tick();
   }
   function settingsHtml() {
     const c = cfg();
-    return `<label class="row" style="gap:8px"><input type="checkbox" id="kaOn"${c.on ? ' checked' : ''}> 업무시간에는 구글 연결을 자동으로 유지</label>
+    return `<label class="row" style="gap:8px"><input type="checkbox" id="kaOn"${c.on ? ' checked' : ''}> 업무시간에는 캘린더·Drive 연결을 자동으로 유지</label>
       <div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap"><label class="row" style="gap:6px">시작 <input type="time" id="kaFrom" value="${c.from}" step="600"></label>
         <label class="row" style="gap:6px">끝 <input type="time" id="kaTo" value="${c.to}" step="600"></label>
         <label class="row" style="gap:6px"><input type="checkbox" id="kaWk"${c.weekdays ? ' checked' : ''}> 평일만</label></div>
-      <p class="hint" style="margin:6px 0 0">구글 연결은 1시간이면 끝납니다. 이 시간 안에는 끝나기 몇 분 전에 구글 화면 없이 조용히 다시 연결하고, 보던 탭과 날짜로 돌아옵니다. 메모 잠금도 열린 상태로 유지됩니다.
-        상담 메모를 쓰고 있거나 창이 열려 있으면 다 마칠 때까지 기다립니다. 이 브라우저에서 구글 로그인이 풀려 있으면 예전처럼 버튼을 눌러야 합니다. 기기(브라우저)마다 따로 정합니다.</p>`;
+      <p class="hint" style="margin:6px 0 0">Google 토큰은 일반적으로 약 1시간 유효합니다. 캘린더와 별도 Drive 계정 모두 위의 동일한 업무시간·평일 설정을 따릅니다. 이 시간 안에는 끝나기 몇 분 전에 구글 화면 없이 조용히 다시 연결하고, 보던 탭과 날짜로 돌아옵니다. 메모 잠금도 열린 상태로 유지됩니다.
+        상담 메모를 쓰고 있거나 창이 열려 있으면 다 마칠 때까지 기다립니다. 각 계정의 Google 로그인이 풀리거나 승인이 필요하면 해당 연결 버튼을 눌러야 합니다. 창을 닫거나 기기가 잠든 동안에는 갱신할 수 없습니다. 기기(브라우저)마다 따로 정합니다.</p>`;
   }
   function bindSettings() {
     const box = document.getElementById('keepSet'); if (!box) return;
