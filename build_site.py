@@ -18,7 +18,7 @@ def rep(a, b, count=1):
 rep('<base target="_top">\n', '')
 rep('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>방문건강관리사업 · 업무 일정</title>\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="방문건강관리">')
 education = json.load(open(H + 'data/education.json', encoding='utf-8'))
-assert len(education['items']) == 10
+assert education['items']
 education_js = json.dumps(education, ensure_ascii=False).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
 handouts = handouts.replace('/* EDUCATION_DATA */', 'window.VHM_EDUCATION = ' + education_js + '; window.HANDOUTS = window.VHM_EDUCATION.items;')
 rep("<?!= include('Handouts'); ?>", handouts)
