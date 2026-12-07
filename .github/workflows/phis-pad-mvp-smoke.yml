@@ -1,7 +1,10 @@
-name: PHIS synthetic-only MVP smoke
+name: PHIS synthetic-only MVP regression
 on:
   pull_request:
     paths:
+      - 'src/phis.js'
+      - 'index.html'
+      - 'site/index.html'
       - 'site/dev/phis-automation-mvp.html'
       - 'tests/test-phis-pad-mvp.js'
       - '.github/workflows/phis-pad-mvp-smoke.yml'
@@ -9,6 +12,9 @@ on:
     branches:
       - feature/phis-simulator-mvp-integration
     paths:
+      - 'src/phis.js'
+      - 'index.html'
+      - 'site/index.html'
       - 'site/dev/phis-automation-mvp.html'
       - 'tests/test-phis-pad-mvp.js'
       - '.github/workflows/phis-pad-mvp-smoke.yml'
@@ -23,3 +29,16 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/test-phis-pad-mvp.js
+  existing-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+        env:
+          VHM_CHROMIUM: /home/runner/.cache/ms-playwright/chromium-*/chrome-linux/chrome
