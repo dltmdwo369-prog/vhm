@@ -1,0 +1,32 @@
+name: PHIS synthetic registration-number fixture
+on:
+  pull_request:
+    paths:
+      - '_dev/phis-simulator/registration-number-flow.html'
+      - 'tests/test-registration-number-flow.js'
+      - '.github/workflows/phis-registration-flow.yml'
+  push:
+    branches: [feature/phis-registration-number-fixture]
+    paths:
+      - '_dev/phis-simulator/registration-number-flow.html'
+      - 'tests/test-registration-number-flow.js'
+      - '.github/workflows/phis-registration-flow.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Resolve Chromium executable
+        run: |
+          CHROME=$(find "$HOME/.cache/ms-playwright" -type f -name chrome | head -n 1)
+          test -n "$CHROME" && test -x "$CHROME"
+          echo "VHM_CHROMIUM=$CHROME" >> "$GITHUB_ENV"
+      - run: node tests/test-registration-number-flow.js
