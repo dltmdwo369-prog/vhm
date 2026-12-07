@@ -612,7 +612,7 @@ const server = http.createServer((req, res) => {
   await page.click('[data-tab="edu"]'); await page.click('[data-ho="cad"]'); await page.click('[data-view="why"]'); const evCad = await page.$$eval('.ev-item', x => x.length);
   await page.click('[data-tab="edu"]'); await page.click('[data-ho="constipation"]'); await page.click('[data-view="why"]'); const evRec = await page.$$eval('.ev-item', x => x.length);
   const hoIds = await page.evaluate(() => HANDOUTS.map(h => h.id));
-  check('첨부 PDF 기반 교육자료 10개 + 질환별 간호사 원문', cards === 10 && ev === 1 && evCad === 1 && evRec === 1 && hoIds.length === 10 && hoIds.includes('constipation'), [cards, ev, evCad, evRec, hoIds.join(',')].join('/'));
+  check('교육자료 14종 + 질환별 간호사 근거자료', cards === 14 && ev === 1 && evCad === 1 && evRec === 1 && hoIds.length === 14 && ['constipation','hypothyroid','hyperthyroid','insulin','alcohol'].every(id => hoIds.includes(id)), [cards, ev, evCad, evRec, hoIds.join(',')].join('/'));
   check('자료 보관함 탭 없음 (이 버전 제외)', !(await page.$('[data-tab="arch"]')));
 
   // 13. 연결 해제

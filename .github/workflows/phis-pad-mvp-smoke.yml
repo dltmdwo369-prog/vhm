@@ -1,0 +1,49 @@
+name: PHIS synthetic-only MVP regression
+on:
+  pull_request:
+    paths:
+      - 'src/phis.js'
+      - 'index.html'
+      - 'site/index.html'
+      - 'site/dev/phis-automation-mvp.html'
+      - 'tests/test-phis-pad-mvp.js'
+      - 'tests/test.js'
+      - '.github/workflows/phis-pad-mvp-smoke.yml'
+  push:
+    branches:
+      - feature/phis-simulator-mvp-integration
+    paths:
+      - 'src/phis.js'
+      - 'index.html'
+      - 'site/index.html'
+      - 'site/dev/phis-automation-mvp.html'
+      - 'tests/test-phis-pad-mvp.js'
+      - 'tests/test.js'
+      - '.github/workflows/phis-pad-mvp-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/test-phis-pad-mvp.js
+  existing-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Resolve Playwright Chromium executable
+        run: |
+          CHROME=$(find "$HOME/.cache/ms-playwright" -type f -name chrome | head -n 1)
+          test -n "$CHROME" && test -x "$CHROME"
+          echo "VHM_CHROMIUM=$CHROME" >> "$GITHUB_ENV"
+      - run: npm test
