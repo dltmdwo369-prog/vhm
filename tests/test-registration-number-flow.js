@@ -3,6 +3,10 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 (async()=>{
+ const fs=require('node:fs');
+ const source=fs.readFileSync(path.resolve(__dirname,'../_dev/phis-simulator/registration-number-flow.html'),'utf8');
+ const served=fs.readFileSync(path.resolve(__dirname,'../site/dev/registration-number-flow.html'),'utf8');
+ assert.equal(source,served,'public preview must match local synthetic fixture');
  const browser=await chromium.launch({executablePath:process.env.VHM_CHROMIUM||'/usr/bin/chromium',headless:true});
  try{
   const context=await browser.newContext();
