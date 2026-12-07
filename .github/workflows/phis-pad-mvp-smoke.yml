@@ -1,0 +1,25 @@
+name: PHIS synthetic-only MVP smoke
+on:
+  pull_request:
+    paths:
+      - 'site/dev/phis-automation-mvp.html'
+      - 'tests/test-phis-pad-mvp.js'
+      - '.github/workflows/phis-pad-mvp-smoke.yml'
+  push:
+    branches:
+      - feature/phis-simulator-mvp-integration
+    paths:
+      - 'site/dev/phis-automation-mvp.html'
+      - 'tests/test-phis-pad-mvp.js'
+      - '.github/workflows/phis-pad-mvp-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/test-phis-pad-mvp.js
