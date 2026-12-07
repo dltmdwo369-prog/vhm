@@ -41,10 +41,29 @@ function register(kind,batch,r){history.unshift({at:new Date().toLocaleString('k
 function render(){if(!job||!actual)return;for(const k of ['passed','failed','remaining'])$(k).textContent=actual[k];$('all').textContent=actual.total;let rows=job.jobs.map((j,i)=>{const r=actual.results.find(x=>x.index===i+1);return '<tr><td>'+(i+1)+'</td><td>'+esc(j.patient.name)+'</td><td class="'+(r?.ok?'ok':'err')+'">'+(r?.ok?'검증 성공':r?'실패':'미처리')+'</td><td>'+esc(r?.status||'NOT_PROCESSED')+'</td></tr>'}).join('');$('table').innerHTML='<table><thead><tr><th>순번</th><th>가상 대상자</th><th>결과</th><th>상태</th></tr></thead><tbody>'+rows+'</tbody></table>';$('csv').disabled=false;$('retry').disabled=actual.passed===actual.total;}
 $('job-file').onchange=async()=>{try{job=validJob(await readFile($('job-file')));actual=null;retryJob=null;$('job-status').textContent='복원 완료: '+job.batchId+' / '+job.jobs.length+'건';$('status').textContent='원본 작업을 복원했습니다. PAD 실행 결과를 검증하세요.'; $('table').textContent='';$('csv').disabled=true;$('retry').disabled=true;}catch(e){job=null;$('job-status').textContent='오류: '+e.message;}};
 $('verify').onclick=()=>{try{if(!job)fail('1번 영역에서 원본 작업 JSON을 먼저 불러오세요.');const r=validResult(job,parse($('result-text').value));actual=r;render();register('기본',job,r);$('status').textContent='검증 완료: '+r.status+' / 성공 '+r.passed+' / 실패 '+r.failed+' / 미처리 '+r.remaining+'\n※ PAD가 반환한 정보만 검증합니다. 실제 PHIS를 독립 조회하지 않습니다.';}catch(e){$('status').textContent='검증 실패: '+e.message;}};
-$('csv').onclick=()=>{if(!job||!actual)return;const rows=[['batchId','index','patient','jobId','status','ok','recordId']];for(const r of actual.results)rows.push([job.batchId,r.index,r.patient,r.jobId,r.status,r.ok,r.recordId||'']);download('sim-report.csv',report(rows),'text/csv');};
+$('csv').onclick=()=>{if(!job||!actual)return;const rows=[['batchId','index','patient','jobId','status','ok','recordId']];for(const [i,j] of job.jobs.entries()){const r=actual.results.find(x=>x.jobId===j.jobId);rows.push([job.batchId,i+1,j.patient.name,j.jobId,r?.status||'NOT_PROCESSED',Boolean(r?.ok),r?.recordId||'']);}download('sim-report.csv',report(rows),'text/csv');};
 $('retry').onclick=()=>{try{if(!job||!actual)fail('먼저 원본 검증을 완료하세요.');const done=new Set(actual.results.filter(r=>r.ok).map(r=>r.jobId));const pending=job.jobs.filter(j=>!done.has(j.jobId));if(!pending.length)fail('재처리 대상이 없습니다.');retryJob={schemaVersion:1,environment:'PHIS_SIMULATOR_ONLY',batchVersion:7,batchId:'sim-batch-v7-'+(crypto.randomUUID?crypto.randomUUID():'00000000-0000-4000-8000-000000000001'),jobs:pending};$('retry-status').textContent='재처리 대상 '+pending.length+'건의 JSON을 다운로드했습니다. 같은 작업 ID를 유지합니다.';download('sim-retry-'+retryJob.batchId+'.json',JSON.stringify(retryJob,null,2),'application/json');}catch(e){$('retry-status').textContent='재처리 준비 실패: '+e.message;}};
 $('retry-file').onchange=async()=>{try{const v=validJob(await readFile($('retry-file')));if(!job||!actual)fail('원본 작업과 결과부터 검증하세요.');const succeeded=new Set(actual.results.filter(x=>x.ok).map(x=>x.jobId));const pending=job.jobs.filter(x=>!succeeded.has(x.jobId));if(v.jobs.length!==pending.length||v.jobs.some((x,i)=>x.jobId!==pending[i].jobId||x.memo!==pending[i].memo))fail('원본의 실패·미처리 건과 재처리 JSON이 일치하지 않습니다.');retryJob=v;$('retry-status').textContent='재처리 JSON 불러오기 완료: '+v.jobs.length+'건';}catch(e){retryJob=null;$('retry-status').textContent='재처리 파일 오류: '+e.message;}};
-$('merge').onclick=()=>{try{if(!retryJob||!actual||!job)fail('원본 결과와 재처리 JSON을 먼저 복원하세요.');const v=validResult(retryJob,parse($('retry-result').value));const originalSucceeded=new Set(actual.results.filter(x=>x.ok).map(x=>x.jobId));const expected=job.jobs.filter(x=>!originalSucceeded.has(x.jobId));if(expected.length!==retryJob.jobs.length||expected.some((x,i)=>x.jobId!==retryJob.jobs[i].jobId||x.memo!==retryJob.jobs[i].memo))fail('재처리 작업이 원본 실패·미처리 범위와 일치하지 않습니다.');if(v.failed||v.remaining)fail('재처리 중 실패 또는 미처리 작업이 남았습니다.');register('재처리',retryJob,v);$('retry-status').textContent='재처리 '+v.passed+'건 검증 성공. 원본 성공 '+originalSucceeded.size+'건, 전체 '+job.jobs.length+'건. 실제 PHIS를 독립 검증한 것은 아닙니다.';}catch(e){$('retry-status').textContent='재처리 검증 실패: '+e.message;}};
+$('merge').onclick=()=>{try{
+ if(!retryJob||!actual||!job)fail('원본 결과와 재처리 JSON을 먼저 복원하세요.');
+ const v=validResult(retryJob,parse($('retry-result').value));
+ const originalSucceeded=new Set(actual.results.filter(x=>x.ok).map(x=>x.jobId));
+ const expected=job.jobs.filter(x=>!originalSucceeded.has(x.jobId));
+ if(!expected.length)fail('이미 전체 작업의 검증이 완료됐습니다.');
+ if(expected.length!==retryJob.jobs.length||expected.some((x,i)=>x.jobId!==retryJob.jobs[i].jobId||x.memo!==retryJob.jobs[i].memo))fail('재처리 작업이 원본 실패·미처리 범위와 일치하지 않습니다.');
+ if(v.failed||v.remaining||v.passed!==expected.length)fail('재처리 중 실패 또는 미처리 작업이 남았습니다.');
+ const mergedResults=job.jobs.map((j,i)=>{
+   const prior=actual.results.find(x=>x.jobId===j.jobId&&x.ok);
+   const replacement=v.results.find(x=>x.jobId===j.jobId);
+   if(!prior&&!replacement)fail('누락된 작업 결과가 있습니다.');
+   return {...(prior||replacement),index:i+1};
+ });
+ const next={...actual,ok:true,status:'BATCH_RESUMED_VERIFIED',total:job.jobs.length,passed:job.jobs.length,created:actual.created+v.created,resumed:actual.resumed+v.resumed,failed:0,remaining:0,halted:false,results:mergedResults};
+ validResult(job,next);
+ actual=next;render();register('재처리 병합',job,next);retryJob=null;
+ $('status').textContent='재처리 병합 완료: 성공 '+next.passed+' / 실패 0 / 미처리 0.\n※ PAD 결과의 합성 기록만 검증했습니다.';
+ $('retry-status').textContent='재처리 '+v.passed+'건 검증 성공. 전체 '+next.passed+'건 완료. 실제 PHIS를 독립 검증한 것은 아닙니다.';
+ }catch(e){$('retry-status').textContent='재처리 검증 실패: '+e.message;}};
 $('history-csv').onclick=()=>download('sim-history.csv',report([['time','kind','batchId','passed','failed','remaining'],...history.map(x=>[x.at,x.kind,x.id,x.passed,x.failed,x.remaining])]),'text/csv');
 $('clear').onclick=()=>{if(confirm('이 기기의 합성 데이터 검증 이력을 삭제할까요?')){history=[];localStorage.removeItem(storeKey);renderHistory();}};
 try{const v=JSON.parse(localStorage.getItem(storeKey)||'[]');if(Array.isArray(v))history=v.filter(x=>x&&typeof x.id==='string'&&/^sim-batch-v7-[0-9a-f-]{36}$/i.test(x.id)).slice(0,30);}catch(_){}renderHistory();
