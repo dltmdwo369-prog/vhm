@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko" data-simulator="phis-dynamic-selector-v1">
+<head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; form-action 'none'; base-uri 'none'">
+<title>가상 PHIS 동적 선택자 검증</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;color:#223c33;background:#f2f7f4;margin:0}main{max-width:750px;margin:28px auto;padding:0 15px}.panel{background:white;border:1px solid #cbdcd3;border-radius:12px;padding:20px;margin:12px 0}h1{font-size:25px}button,input{font:inherit;padding:10px;border-radius:7px}button{background:#146653;color:#fff;border:0;cursor:pointer;margin:3px 6px 3px 0}input{border:1px solid #8eaaa0;width:150px}pre{background:#ebf2ed;border-radius:7px;padding:12px;overflow-wrap:anywhere;white-space:pre-wrap}.warning{background:#fff1d7;padding:13px;border-radius:8px}small{color:#526b60}</style></head>
+<body><main><h1>가상 PHIS · subWindow 번호 변경 실험</h1>
+<p class="warning">합성 데이터만 사용합니다. 실제 PHIS 연결·대상자 조회·기록 저장 기능이 없고 외부 네트워크 요청도 하지 않습니다. 이 화면은 PAD가 아니라 브라우저의 선택자 동작을 검증합니다.</p>
+<section class="panel"><h2>가상 화면 번호</h2><button id="switch-1" type="button">subWindow1</button><button id="switch-2" type="button">subWindow2</button><button id="switch-3" type="button">subWindow3</button>
+<p>현재 ID: <code id="current-id"></code></p>
+<label for="dynamic-reg-no">가상 등록번호 검색창</label><div id="input-holder"></div>
+<p><small>등록번호 입력은 필요하지 않습니다. 번호가 달라질 때마다 HTML ID만 바뀝니다.</small></p></section>
+<section class="panel"><h2>선택자 비교</h2><button id="run-check" type="button">읽기 전용 선택자 테스트</button>
+<pre id="selector-report" role="status">테스트 전</pre></section>
+<script>
+(()=>{'use strict';const PREFIX='mf_wdc_main_subWindow',SUFFIX='_wframe_wfm_trprSrch_regNo',STABLE='input[id^="mf_wdc_main_subWindow"][id$="_wframe_wfm_trprSrch_regNo"]';
+const holder=document.getElementById('input-holder');
+function change(n){holder.replaceChildren();const input=document.createElement('input');input.type='text';input.id=PREFIX+n+SUFFIX;input.setAttribute('aria-label','가상 등록번호');input.setAttribute('readonly','');holder.append(input);document.getElementById('current-id').textContent=input.id;document.getElementById('selector-report').textContent='테스트 전';}
+function test(){const original=document.querySelector('input[id="mf_wdc_main_subWindow1_wframe_wfm_trprSrch_regNo"]');const found=document.querySelectorAll(STABLE);const result={currentId:holder.querySelector('input').id,fixedSubWindow1:!!original,stableUnique:found.length===1,stableCount:found.length,matchedId:found.length===1?found[0].id:null};document.getElementById('selector-report').textContent=JSON.stringify(result,null,2);return result;}
+for(let n=1;n<=3;n++)document.getElementById('switch-'+n).addEventListener('click',()=>change(n));
+document.getElementById('run-check').addEventListener('click',test);change(1);
+window.SYNTHETIC_SELECTOR_FIXTURE=Object.freeze({test,currentId:()=>holder.querySelector('input').id});
+})();
+</script></main></body></html>
