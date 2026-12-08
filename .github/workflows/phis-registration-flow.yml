@@ -4,9 +4,12 @@ on:
     paths:
       - '_dev/phis-simulator/registration-number-flow.html'
       - 'tests/test-registration-number-flow.js'
+      - '_dev/phis-simulator/dynamic-subwindow-fixture.html'
+      - 'site/dev/dynamic-subwindow-fixture.html'
+      - 'tests/test-phis-dynamic-selector.js'
       - '.github/workflows/phis-registration-flow.yml'
   push:
-    branches: [feature/phis-registration-number-fixture]
+    branches: [feature/phis-registration-number-fixture, test/phis-dynamic-subwindow-fixture]
     paths:
       - '_dev/phis-simulator/registration-number-flow.html'
       - 'tests/test-registration-number-flow.js'
@@ -30,3 +33,4 @@ jobs:
           test -n "$CHROME" && test -x "$CHROME"
           echo "VHM_CHROMIUM=$CHROME" >> "$GITHUB_ENV"
       - run: node tests/test-registration-number-flow.js
+      - run: node tests/test-phis-dynamic-selector.js
