@@ -13,6 +13,9 @@ on:
     paths:
       - '_dev/phis-simulator/registration-number-flow.html'
       - 'tests/test-registration-number-flow.js'
+      - '_dev/phis-simulator/dynamic-subwindow-fixture.html'
+      - 'site/dev/dynamic-subwindow-fixture.html'
+      - 'tests/test-phis-dynamic-selector.js'
       - '.github/workflows/phis-registration-flow.yml'
 permissions:
   contents: read
