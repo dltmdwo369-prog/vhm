@@ -35,3 +35,19 @@
 - 기존 VHM의 암호화된 PHIS 기록 준비 요청과 합성 실험실을 자동 연결하지 않습니다.
 
 관련 문서: [기관 실무 도입 검토](PHIS_OPERATIONS_READINESS.md), [가상 PAD MVP](PHIS_PAD_MVP.md).
+
+## subWindow 동적 ID 실험 (합성 화면만)
+
+사용자가 직접 확인한 식별자 사례:
+- `mf_wdc_main_subWindow1_wframe_wfm_trprSrch_regNo`
+- `mf_wdc_main_subWindow2_wframe_wfm_trprSrch_regNo`
+- 다시 확인했을 때 `subWindow1`로 돌아온 사례도 있음
+
+관찰된 현상은 **창 번호가 항상 단조 증가하거나 재부팅 시에만 바뀐다는 뜻은 아닙니다.** 실제 PAD에서는 현재 값과 저장된 선택자 간의 불일치가 요소 검색 실패와 관련 있을 가능성이 있습니다. URL별 브라우저 연결에 성공하더라도 등록번호 입력 요소 조회가 실패한 사례가 있습니다.
+
+- [동적 subWindow 선택자 가상 실험](../site/dev/dynamic-subwindow-fixture.html)
+- [합성 DOM 자동 검증](../tests/test-phis-dynamic-selector.js)
+- 고정 `subWindow1` ID와 번호가 바뀌어도 일치하는 prefix/suffix CSS 선택자를 **가상 HTML에서만** 비교합니다.
+- 같은 선택자에 여러 요소가 일치하면 결과를 불명확한 것으로 처리합니다.
+- 이 CSS 선택자가 **실제 PHIS PAD 선택자에 그대로 사용 가능하다는 검증은 아닙니다**. 실제 PHIS의 웹 프레임, PAD 선택자 파서, 기관 보안 제약을 확인하지 않았습니다.
+- 운영 PHIS의 보호된 UI나 보안 정책을 우회하는 실제 선택자 수정·입력·저장은 수행하지 않습니다.
