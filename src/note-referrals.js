@@ -36,12 +36,13 @@
         (it.options || []).forEach((o,n) => { if (p[n] === '치료중' && ['골절','염좌'].includes(o.label)) add(['rehab']); });
       }
       if (it.kind === 'num' && Array.isArray(p)) {
+        const label = key(it.label), combined = label === key('눈·귀·구강·관절');
         (it.fields || []).forEach((f,n) => {
           if (f.type !== 'pick') return;
           // Accept only an actual categorical option, never a free numeric/string field.
           if (!(f.options || '').split(',').some(o => key(o) === key(p[n]))) return;
-          if (key(it.label) === key('눈·귀·구강')) add(lookup(lookup(senses,f.label) || {},p[n]));
-          if (key(it.label) === key('관절') && key(f.label) === key('관절') && ['통증','부종','강직','운동 제한'].some(o => key(o) === key(p[n]))) add(['rehab']);
+          if (combined || label === key('눈·귀·구강')) add(lookup(lookup(senses,f.label) || {},p[n]));
+          if ((combined || label === key('관절')) && key(f.label) === key('관절') && ['통증','부종','강직','운동 제한'].some(o => key(o) === key(p[n]))) add(['rehab']);
         });
       }
       if (it.kind === 'text' && key(it.label) === key('보건복지서비스 연계')) {

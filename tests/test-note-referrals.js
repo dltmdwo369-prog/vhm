@@ -28,10 +28,11 @@ const server=http.createServer((req,res)=>{const name=new URL(req.url,'http://lo
  const storageBefore=await page.evaluate(()=>JSON.stringify({local:{...localStorage},session:{...sessionStorage}}));
  const row=label=>page.locator('.nt-row:has(.nt-label:text-is('+JSON.stringify(label)+'))');
  const choose=(label,opt)=>row(label).getByRole('button',{name:opt,exact:true}).click();
- await choose('만성질환','고혈압');await choose('복약','가끔 거름');await row('눈·귀·구강').locator('[data-pickf][data-k="0"][data-v="백내장"]').click();
+ await choose('만성질환','고혈압');await choose('복약','가끔 거름');await row('눈·귀·구강·관절').locator('[data-pickf][data-k="0"][data-v="백내장"]').click();
+ await row('눈·귀·구강·관절').locator('[data-pickf][data-k="3"][data-v="통증"]').click();
  await choose('기분·정서','우울감');await page.fill('#ntExtra','가상 비공개 자유문장');await page.fill('#ntAgeIn','500101');
  await page.click('#ntReferrals');assert(await page.locator('#tab-link').isVisible());await page.waitForFunction(()=>{const r=document.getElementById('lkMatchResults').getBoundingClientRect();return r.top>=-1 && r.top<innerHeight;});
- for(const id of ['chronic','medication','eye-surgery','mood']) assert(await page.locator('input[data-need="refined:'+id+'"]').isChecked(),id);
+ for(const id of ['chronic','medication','eye-surgery','rehab','mood']) assert(await page.locator('input[data-need="refined:'+id+'"]').isChecked(),id);
  assert(await page.locator('.lk-svc').count()>0);assert.equal(await page.locator('#refined-urgent input').isChecked(),false);
  assert(!/가상 비공개 자유문장|500101/.test(await page.textContent('#tab-link')));
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -40,7 +41,7 @@ const server=http.createServer((req,res)=>{const name=new URL(req.url,'http://lo
  await page.locator('input[data-need="refined:eye-surgery"]').uncheck();assert.equal(await page.locator('input[data-need="refined:eye-surgery"]').isChecked(),false);
  await page.click('#lkFromNotes');assert(await page.locator('input[data-need="refined:eye-surgery"]').isChecked());
  await page.locator('#refined-care summary').click();await page.locator('input[data-need="refined:longterm"]').check();await page.click('#lkFromNotes');assert(await page.locator('input[data-need="refined:longterm"]').isChecked());
- await page.click('[data-tab="note"]');await row('눈·귀·구강').locator('[data-pickf][data-k="0"][data-v="양호"]').click();await page.click('[data-tab="link"]');
+ await page.click('[data-tab="note"]');await row('눈·귀·구강·관절').locator('[data-pickf][data-k="0"][data-v="양호"]').click();await page.click('[data-tab="link"]');
  assert.equal(await page.locator('input[data-need="refined:eye-surgery"]').isChecked(),false);assert.equal(await page.locator('input[data-need="refined:longterm"]').isChecked(),false);
  pass(width+'px manual edits/resync work and changed normal checks remove previous automatic needs',()=>{assert.equal(errors.length,0);});
  await page.click('[data-tab="note"]');await page.click('#ntClear');await page.click('[data-tab="link"]');assert.equal(await page.evaluate(()=>LINKS._state.checks.size),0);

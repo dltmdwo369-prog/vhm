@@ -24,6 +24,22 @@ const server = http.createServer((req, res) => {
     const lab = l => `.nt-row:has(.nt-label:text-is("${l}"))`;
     const V = k => `${lab('Vital')} input[data-k="${k}"]`, flag = k => page.textContent(`[data-flag$=":${k}"]`);
     const bst = o => page.click(`${lab('Vital')} [data-pickf][data-v="${o}"]`);
+    await page.locator(V(0)).focus();
+    await page.keyboard.press('Tab');
+    const nextVital = await page.locator(V(1)).evaluate(el => el === document.activeElement);
+    await page.keyboard.press('Shift+Tab');
+    const priorVital = await page.locator(V(0)).evaluate(el => el === document.activeElement);
+    await page.locator(`${lab('신체계측')} [data-num][data-k="1"]`).focus();
+    await page.keyboard.press('Tab');
+    const bmiFocused = await page.locator(`${lab('신체계측')} [data-calc]`).evaluate(el => el === document.activeElement && el.readOnly);
+    await page.keyboard.press('Tab');
+    const eyeFocused = await page.locator(`${lab('눈·귀·구강·관절')} [data-pickf]`).first().evaluate(el => el === document.activeElement);
+    await page.locator('[data-ntview="edit"]').press('Enter');
+    const viewFocused = await page.locator('[data-ntview="edit"]').evaluate(el => el === document.activeElement);
+    await page.keyboard.press('Tab');
+    const nextAfterRedraw = await page.locator('.nt-forms a').first().evaluate(el => el === document.activeElement);
+    await page.locator('[data-ntview="write"]').press('Enter');
+    check('Tab/Shift+Tab: 수치, 읽기 전용 BMI, 선택 버튼 및 다시 그린 화면에서 순서 유지', nextVital && priorVital && bmiFocused && eyeFocused && viewFocused && nextAfterRedraw);
     await page.fill(V(0), '120'); await page.fill(V(1), '60'); await page.fill(V(2), '80'); await page.fill(V(3), '120'); await bst('공복');
     let out = await page.inputValue('#ntOut');
     check('Vital 형식: *Vital / -BP: 120/60mmHg, PR: 80회/분, BST(공복): 120mg/dL', out === '*Vital\n-BP: 120/60mmHg, PR: 80회/분, BST(공복): 120mg/dL', JSON.stringify(out));
@@ -88,7 +104,7 @@ const server = http.createServer((req, res) => {
     await page.click(`${lab('악력')} [data-pickf][data-v="남"]`); await page.fill(G(3), '81'); await page.fill(G(0), '30'); await page.fill(G(1), '20');
     const m81 = [await gf(0), await gf(1), await gs()];
     out = await page.inputValue('#ntOut');
-    check('악력: 신체사정(관절 다음), 성별·나이 없으면 안내 → 여 72세 R20 보통·L17 보통·근력저하 아님', order0[order0.indexOf('관절') + 1] === '악력' && noCtx[0] === '' && /성별·나이/.test(noCtx[1]) && JSON.stringify(w72) === JSON.stringify(['또래 보통', '또래 보통', '근력 저하 기준 아님 (최댓값 20kg ≥ 18kg)']), JSON.stringify([noCtx, w72]));
+    check('악력: 신체사정(관절 다음), 성별·나이 없으면 안내 → 여 72세 R20 보통·L17 보통·근력저하 아님', order0[order0.indexOf('눈·귀·구강·관절') + 1] === '악력' && noCtx[0] === '' && /성별·나이/.test(noCtx[1]) && JSON.stringify(w72) === JSON.stringify(['또래 보통', '또래 보통', '근력 저하 기준 아님 (최댓값 20kg ≥ 18kg)']), JSON.stringify([noCtx, w72]));
     check('악력: 여 R17(<18.2)·L15(<16.5) 하위 20%·근력 저하 / 남 81세 R30 평균 이상·L20 하위 20%·저하 아님', JSON.stringify(w72b) === JSON.stringify(['또래 하위 20%', '또래 하위 20%', '근력 저하 (최댓값 17kg < 18kg)']) && JSON.stringify(m81) === JSON.stringify(['또래 평균 이상', '또래 하위 20%', '근력 저하 기준 아님 (최댓값 30kg ≥ 28kg)']), JSON.stringify([w72b, m81]));
     check('악력 메모: *신체계측 및 신체사정 / -악력 Rt: 30kg, Lt: 20kg (성별·나이는 메모에 안 들어감)', out === '*신체계측 및 신체사정\n-악력 Rt: 30kg, Lt: 20kg', JSON.stringify(out));
     await page.click('#ntClear');
@@ -123,14 +139,44 @@ const server = http.createServer((req, res) => {
       await page.click(`${lab('보건복지서비스 연계')} [data-tadd][data-v="치매안심센터"]`); const d3 = await page.inputValue('#ntOut');
       check('같은 묶음 머리줄은 하나로 합침 · 비면 머리줄도 지움', d1.split('*서비스제공').length === 2 && /\*서비스제공\n-물품: 혈압계\n-보건복지서비스 연계: 치매안심센터/.test(d1) && !d2.includes('-물품') && !d2.includes('-보건') && d3.split('*서비스제공').length === 2, JSON.stringify([d1, d2, d3]));
       await page.click('#ntClear'); }
+    const migratedAssessment = await page.evaluate(() => {
+      const tpl = NOTES._defaults();
+      tpl.schema = 17;
+      const eye = tpl.items.find(item => item.label === '눈·귀·구강·관절');
+      eye.label = '눈·귀·구강';
+      eye.template = '-눈: {1}, 귀: {2}, 구강건강: {3}';
+      const field = eye.fields.pop();
+      const id = 'legacy-joint-test';
+      tpl.items.splice(tpl.items.indexOf(eye)+1,0,{...eye,id,label:'관절',fields:[field],template:'-관절: {1}'});
+      NOTES.restoreSaved({tpl,pick:{[eye.id]:['양호'],[id]:['통증']},lead:{[id+'#f0']:'가상 무릎 코멘트'},out:'이전 가상 원문'});
+      const merged = NOTES._state.tpl.items.find(item => item.id === eye.id);
+      const result = {label:merged.label, count:merged.fields.length, old:NOTES._state.tpl.items.some(item=>item.id===id),
+        comment:NOTES._state.lead[eye.id+'#f3'], value:NOTES._state.pick[eye.id][3], output:document.querySelector('#ntOut').value};
+      NOTES.clearContent();
+      return result;
+    });
+    check('구형 저장본: 별도 관절의 선택·코멘트를 합치고 수정한 원문 유지',
+      migratedAssessment.label === '눈·귀·구강·관절' && migratedAssessment.count === 4 && !migratedAssessment.old &&
+      migratedAssessment.value === '통증' && migratedAssessment.comment === '가상 무릎 코멘트' && migratedAssessment.output === '이전 가상 원문',
+      JSON.stringify(migratedAssessment));
     // 고른 보기마다 메모 칸 (사용자 예시 그대로)
-    { const E = lab('눈·귀·구강');
+    { const E = lab('눈·귀·구강·관절');
       await page.click(`${E} [data-pickf][data-v="백내장"]`); await page.click(`${E} [data-pickf][data-v="보청기 사용"]`); await page.click(`${E} [data-pickf][data-v="틀니 사용"]`);
-      const nIn = await page.$$eval(`.nt-row:has(.nt-label:text-is("눈·귀·구강")) .nt-note`, x => x.map(e => e.textContent.trim()));
+      const nIn = await page.$$eval(`.nt-row:has(.nt-label:text-is("눈·귀·구강·관절")) .nt-note`, x => x.map(e => e.textContent.trim()));
       await page.fill(`${E} [data-lead$="#f0"]`, '2025년도 op+, 연세솔안과의원'); await page.fill(`${E} [data-lead$="#f1"]`, 'L: 보청기, R:인공와우'); await page.fill(`${E} [data-lead$="#f2"]`, '부분틀니, 큰 불편감은 없음');
       const o1 = await page.inputValue('#ntOut');
       check('신체사정: 고른 보기마다 메모 칸 → ‘눈: 백내장(2025년도 op+, 연세솔안과의원), 귀: 보청기 사용(L: 보청기, R:인공와우), 구강건강: 틀니 사용(부분틀니, 큰 불편감은 없음)’',
         nIn.length === 3 && o1.includes('-눈: 백내장(2025년도 op+, 연세솔안과의원), 귀: 보청기 사용(L: 보청기, R:인공와우), 구강건강: 틀니 사용(부분틀니, 큰 불편감은 없음)'), JSON.stringify([nIn, o1]));
+      const restricted = page.locator(`${E} [data-pickf][data-k="3"][data-v="운동 제한"]`);
+      await restricted.press('Space');
+      await page.keyboard.press('Tab');
+      const firstComment = await page.locator(`${E} [data-lead$="#f0"]`).evaluate(el => el === document.activeElement);
+      for (let index = 0; index < 3; index++) await page.keyboard.press('Tab');
+      const jointComment = page.locator(`${E} [data-lead$="#f3"]`);
+      const jointFocused = await jointComment.evaluate(el => el === document.activeElement);
+      await jointComment.fill('가상 관절 코멘트');
+      check('관절 선택 버튼에서 Tab으로 코멘트로 이동하고 괄호에 반영', firstComment && jointFocused &&
+        (await page.inputValue('#ntOut')).includes('관절: 운동 제한(가상 관절 코멘트)'));
       await page.click(`.nt-row:has(.nt-label:has-text("만성질환")) .nt-chip:text-is("고혈압")`); await page.click(`.nt-row:has(.nt-label:has-text("만성질환")) .nt-chip:text-is("당뇨병")`);
       await page.fill(`.nt-row:has(.nt-label:has-text("만성질환")) .nt-note:has-text("고혈압") input`, '2010년 진단, 가상내과');
       const AC = '.nt-row:has(.nt-label:text-is("급성질환"))';
@@ -318,7 +364,7 @@ const server = http.createServer((req, res) => {
     await page.reload(); await page.click('[data-tab="note"]'); await page.waitForSelector('#ntOut');
     const mig2 = await page.evaluate(() => { const it = NOTES._state.tpl.items, gs = []; it.forEach(i => { if (!gs.includes(i.group)) gs.push(i.group); });
       return { gs: gs.join('>'), first: it[0].kind, txt: it.find(i => i.label === '수면').options[0].text, w: it.some(i => i.label === '체중'), body: (it.find(i => i.label === '신체계측') || {}).group, act: !!it.find(i => i.label === '신체활동'), cist: it.findIndex(i => i.label === 'CIST 치매검사') === it.findIndex(i => i.label === '건강검진') + 1, bal: it.findIndex(i => i.label === '평형성') === it.findIndex(i => i.label === '악력') + 1 && it.findIndex(i => i.label === 'Mini-Cog') === it.findIndex(i => i.label === '악력') + 2, drugs: it.filter(i => i.kind === 'drugs').length, schema: NOTES._state.tpl.schema }; });
-    check('예전 틀 → 상담기록 순서로 재배치, 고친 문장 유지, 체중→신체계측, 운동→신체활동', mig2.gs === '상담목적>Vital>주질환>복약>신체계측 및 신체사정>건강상담>생활습관>서비스제공>기타사항' && mig2.first === 'lead' && mig2.txt === '가상 고친 문장.' && !mig2.w && mig2.body === '신체계측 및 신체사정' && mig2.act && mig2.drugs === 2 && mig2.schema === 17 && mig2.bal && mig2.cist, JSON.stringify(mig2));
+    check('예전 틀 → 상담기록 순서로 재배치, 고친 문장 유지, 체중→신체계측, 운동→신체활동', mig2.gs === '상담목적>Vital>주질환>복약>신체계측 및 신체사정>건강상담>생활습관>서비스제공>기타사항' && mig2.first === 'lead' && mig2.txt === '가상 고친 문장.' && !mig2.w && mig2.body === '신체계측 및 신체사정' && mig2.act && mig2.drugs === 2 && mig2.schema === 18 && mig2.bal && mig2.cist, JSON.stringify(mig2));
     await page.evaluate(() => { const d = JSON.parse(JSON.stringify(NOTES._state.tpl)); d.items.find(i => i.kind === 'drugs').template = '복용약: {목록}'; localStorage.setItem('vhm-notes-tpl', JSON.stringify(d)); });
     await page.reload(); await page.click('[data-tab="note"]'); await page.waitForSelector('#ntOut');
     await page.click(`${lab('처방약')} [data-dq]`); await page.keyboard.type('노바'); await page.keyboard.press('Enter');
@@ -335,15 +381,15 @@ const server = http.createServer((req, res) => {
     await page.click(`${lab('처방약')} [data-dq]`); await page.keyboard.type('노바'); await page.keyboard.press('Enter');
     await chip('복약', '규칙적');
     await page.fill(`${lab('신체계측')} input[data-k="0"]`, '160'); await page.fill(`${lab('신체계측')} input[data-k="1"]`, '55');
-    for (const [f, v] of [['눈', '양호'], ['귀', '양호'], ['구강건강', '양호']]) await page.click(`${lab('눈·귀·구강')} [data-pickf][data-v="${v}"] >> nth=${['눈', '귀', '구강건강'].indexOf(f)}`);
-    await page.click(`${lab('관절')} [data-pickf][data-v="양호"]`);
+    for (const [f, v] of [['눈', '양호'], ['귀', '양호'], ['구강건강', '양호']]) await page.click(`${lab('눈·귀·구강·관절')} [data-pickf][data-v="${v}"] >> nth=${['눈', '귀', '구강건강'].indexOf(f)}`);
+    await page.click(`${lab('눈·귀·구강·관절')} [data-pickf][data-k="3"][data-v="양호"]`);
     await chip('전반적 컨디션', '양호'); await chip('건강검진', '받음'); await chip('흡연', '안 함'); await chip('신체활동', '하고 있음');
     await page.click(`${lab('물품')} [data-tadd][data-v="혈압계"]`); await page.click(`${lab('물품')} [data-tadd][data-v="체온계"]`);
     await page.fill(`${lab('보건복지서비스 연계')} [data-lead]`, '가상센터 연계');
     await page.fill('#ntExtra', '가상 기타 메모.');
     const full = await page.inputValue('#ntOut'); await page.screenshot({ path: path.join(__dirname, 'notes-full.png'), fullPage: true });
     const want = ['*가상 의뢰로 인하여 방문함.', '-가상 상담 내용 적음.', '', '*Vital', '-BP: 120/70mmHg, PR: 72회/분', '', '*주질환', '-고혈압', '', '*복약', '-복용약: 노바스크정(고혈압약)', '-처방약 규칙적으로 복용 중이라 함.', '',
-      '*신체계측 및 신체사정', '-키: 160cm / 몸무게: 55kg / BMI: 21.5', '-눈: 양호, 귀: 양호, 구강건강: 양호', '-관절: 양호', '', '*건강상담', '-전반적인 컨디션 양호하다고 함.', '-올해 건강검진 받았다고 함.', '',
+      '*신체계측 및 신체사정', '-키: 160cm / 몸무게: 55kg / BMI: 21.5', '-눈: 양호, 귀: 양호, 구강건강: 양호, 관절: 양호', '', '*건강상담', '-전반적인 컨디션 양호하다고 함.', '-올해 건강검진 받았다고 함.', '',
       '*생활습관', '-비흡연.', '-걷기 등 꾸준히 신체활동 하고 계심.', '', '*서비스제공', '-물품: 혈압계, 체온계', '-보건복지서비스 연계: 가상센터 연계', '', '*기타사항', '-가상 기타 메모.'].join('\n');
     check('상담기록 순서: 상담목적 → Vital → 주질환 → 복약 → 신체계측 및 신체사정 → 건강상담 → 생활습관 → 서비스제공 → 기타사항', full === want, JSON.stringify(full));
     // 커서 자리에 넣기: 주질환 줄 끝을 누른 뒤 수면 → 그 자리(주질환 아래)에 들어감, 이어서 누르면 그 아래로
@@ -395,7 +441,7 @@ const server = http.createServer((req, res) => {
     const hcMigration=await hc.evaluate(async()=>{
       const d=NOTES.snapshot().tpl;d.schema=16;const i=d.items.find(i=>i.label==='통증');const id=i.id;i.options[1].text='가상 개인 통증 문장.';delete i.notes;
       localStorage.setItem('vhm-notes-tpl',JSON.stringify(d));NOTES.resetSession();await NOTES.open();
-      const next=NOTES._state.tpl.items.find(i=>i.id===id);return next&&next.notes&&next.options[1].text==='가상 개인 통증 문장.'&&NOTES._state.tpl.schema===17;
+      const next=NOTES._state.tpl.items.find(i=>i.id===id);return next&&next.notes&&next.options[1].text==='가상 개인 통증 문장.'&&NOTES._state.tpl.schema===18;
     });
     check('구형 건강상담 질문은 ID·맞춤 문장 보존해 코멘트 활성화',hcMigration);
     await row('통증').locator('.nt-chip:text-is("있음")').click();await row('통증').locator('.nt-notes input').fill('가상 개인 코멘트');
