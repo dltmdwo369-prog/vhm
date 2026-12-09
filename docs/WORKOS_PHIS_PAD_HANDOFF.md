@@ -89,6 +89,20 @@ VHM 현장 상담기록 작성
 
 **한계:** 검증기는 개발용 Node.js 가상 함수이며, 현재 PAD와 실제 PHIS 화면·파일전송·`.vhmx` 복호화에는 연결되어 있지 않습니다. 상태 및 승인값이 실제 권한 증명이 되는 것은 아닙니다.
 
+
+## .vhmx 복원 원문 → 표준 작업 어댑터(합성 데이터 검증)
+
+- 새 파일: `_dev/phis-simulator/workos-decrypted-text-adapter.js`
+- 검증: `tests/test-workos-decrypted-text-adapter.js` (UTF-8, 한글·특수문자·CRLF/LF·탭·이모지, 담당자 확인, 중복 방지·재조회)
+- 입력: **기존 복호화 도구에서 이미 복원한 텍스트**(`plainText`)와 별도로 확인한 가상 `registrationNumber`, `consultationDate`, `jobId`.
+- 출력: 기존 `validateSyntheticJob` 규격의 합성 작업 `job`, 원문 SHA-256 `memoSha256`.
+- 원문은 `trim()`, Unicode 정규화, CRLF 변환 등을 전혀 하지 않음. PAD로 전달하는 문자열이 바뀌면 검증 중단.
+- 등록번호·상담일자를 복호화된 메모에서 **추출하거나 추측하지 않음**. 기존 `.vhmx` 파일에 별도 대상자 식별 필드가 있다고 가정하지 않음.
+- 실제 `.vhmx` 파일/암호/PBKDF2/AES-GCM 바이너리 레이아웃을 파싱·수정하지 않음. **현재 공개 GitHub main에서 `offline-memo.html` 원본을 직접 확인하지 못했으므로 구형 암호화 파일 호환성을 성공했다고 주장하지 않음.**
+- 모든 변환은 `PHIS_SIMULATOR_ONLY` 작업 3건만 허용; 실제 대상자 번호·메모를 자동 변환하거나 PHIS에 전송하는 기능이 아님.
+
+향후 기존 `offline-memo.html` 복호화 원본이나 정확한 복호화 출력 인터페이스가 확인되면, **그 원문 출력을 어댑터에 연결하는 테스트만 추가**합니다. 암호화 파일 포맷과 기존 암복호화 엔진은 변경하지 않습니다.
+
 ## 사용자/개발자 체크포인트
 
 - **유지:** 기존 PAD UI 요소 식별 흐름, 가상 PHIS V5~V8 성공본, VHM PHIS 요청 암호화 구조, 기존 `.vhmx` 원본.
