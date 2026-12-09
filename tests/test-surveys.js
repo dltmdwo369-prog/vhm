@@ -84,13 +84,49 @@ const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
   const p=make('phq');p.answers.fill(3,0,9);const s=make('sgds');[0,4,6,10,12].forEach(i=>s.answers[i]=1);return [SURVEYS.score(p),SURVEYS.score(s)];
  });
  check('PHQ and SGDS score with reversed SGDS items',scores[0].includes('27점')&&scores[1].includes('15점'));
+ const basePanel=page.locator('[data-survey-panel="survey"]'), checklistPanel=page.locator('[data-survey-panel="checklist"]');
+ await basePanel.locator('summary').click();
+ await page.locator('[data-survey="frailty-checklist"]').click();
+ await page.fill('#checklistName','가상-노쇠');
+ for(const [q,value] of [[0,1],[8,1],[13,3],[14,1]]) {
+  await page.locator(`#checklistEditor input[data-q="${q}"][value="${value}"]`).check();
+ }
+ const frailty=await page.locator('#checklistScore').textContent();
+ check('frailty subtotal applies clock/recall weights and leaves unclear social scoring out',
+  frailty.includes('1/8점 (1/8문항)')&&frailty.includes('5/5점 (2/2문항)')&&frailty.includes('현재 응답 합계 6/13점'));
+ await checklistPanel.locator('summary').click();
+ check('both survey sections collapse independently',await page.locator('#surveyName').isHidden()&&await page.locator('#checklistName').isHidden());
+ await checklistPanel.locator('summary').click();
+ check('collapse and reopen preserve the draft',await page.locator('#checklistName').inputValue()==='가상-노쇠'&&await page.locator('#checklistEditor input[data-q="14"][value="1"]').isChecked());
+ await page.click('#checklistSave');await page.waitForFunction(()=>!document.querySelector('#checklistSave').disabled);
+ await page.locator('[data-survey="ai-iot-checklist"]').click();
+ await page.fill('#checklistName','가상-AI');
+ for(let i=0;i<12;i++) await page.locator(`#checklistEditor input[data-q="${i}"][value="${i<5?1:2}"]`).check();
+ const digital=await page.locator('#checklistScore').textContent();
+ check('AI/IoT checklist completes both separate subtotals and total',
+  digital.includes('5/5점 (5/5문항)')&&digital.includes('14/14점 (7/7문항)')&&digital.includes('채점 대상 합계 19/19점'));
+ await page.click('#checklistSave');await page.waitForFunction(()=>!document.querySelector('#checklistSave').disabled);
+ const allChecklists=await page.evaluate(async sc=>{
+  const entries=(await CONSULTATIONS._listLocal(sc)).slice(-2);
+  const records=await Promise.all(entries.map(entry=>SERVER.openConsultation(entry.encrypted)));
+  return {private:!JSON.stringify(entries).includes('가상-'), records:records.map(record=>record.survey)};
+ },scope);
+ check('both named checklists use encrypted consultation saves',allChecklists.private&&allChecklists.records.length===2&&
+  allChecklists.records[0].name==='가상-노쇠'&&allChecklists.records[0].answers[8]===1&&allChecklists.records[1].name==='가상-AI');
+ await checklistPanel.locator('summary').click();
+ await page.locator('#consultList > .row').filter({hasText:'가상-노쇠'}).getByRole('button',{name:'열기',exact:true}).click();
+ check('saved list opens the correct folded area with its name, original response and score',
+  await page.locator('#checklistName').isVisible()&&await page.locator('#checklistName').inputValue()==='가상-노쇠'&&
+  await page.locator('#checklistEditor input[data-q="8"][value="1"]').isChecked()&&(await page.locator('#checklistScore').textContent()).includes('6/13점'));
+ check('survey, checklist and memo backgrounds are yellow',await page.evaluate(()=>[...document.querySelectorAll(
+  '[data-survey-panel], #tab-note .nt-layout .nt-yellow-card')].every(el=>getComputedStyle(el).backgroundColor==='rgb(255, 244, 184)')));
  await page.evaluate(()=>{VHM_AUTH.hasDrive=true;});
  await page.locator('#consultSync').click();await page.waitForFunction(()=>!document.querySelector('#consultSync').disabled);
- check('Drive sync uploads encrypted questionnaires',uploads===5&&[...files.values()].filter(f=>f.meta.appProperties?.vhmType==='consultation-v1').length===5);
+ check('Drive sync uploads encrypted questionnaires',uploads===7&&[...files.values()].filter(f=>f.meta.appProperties?.vhmType==='consultation-v1').length===7);
  // Delete fake-Drive originals and verify permanent deletion using deletion-aware harness.
  for(const width of [1440,768,390,320]){await page.setViewportSize({width,height:900});check('questionnaire fits '+width+'px',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
  await page.evaluate(()=>SERVER.lockNow());
- check('locking clears questionnaire names and answers from UI',await page.locator('#surveyName').count()===0&&!await page.locator('#consultList').innerText().then(t=>t.includes('가상대상자')));
+ check('locking clears questionnaire names and answers from UI',await page.locator('#surveyName,#checklistName').count()===0&&!await page.locator('#consultList').innerText().then(t=>t.includes('가상대상자')));
  check('schema rejects invalid options',await page.evaluate(d=>{d.survey.answers[0]=999;try{CONSULTATIONS.validate(d);return false;}catch(_){return true;}},decoded[0]));
  check('no JS errors',errors.length===0);
 

@@ -117,6 +117,15 @@ table.stats tfoot td{font-weight:700;border-bottom:0}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:middle}
 
 dialog{border:0;border-radius:14px;padding:0;box-shadow:0 20px 60px rgba(10,20,40,.3);max-width:min(560px,calc(100vw - 24px));width:100%;color:var(--ink)}
+/* Consultation and survey work areas */
+#tab-note .nt-yellow-card { background: #fff4b8; border-color: #e7d481; }
+.nt-survey-panel { padding: 12px; margin: 12px 0; }
+.nt-survey-panel > summary { cursor: pointer; font-weight: 700; }
+.nt-survey-actions { flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.nt-survey-question { margin: 10px 0; min-width: 0; border: 1px solid #d9c574; border-radius: 8px; }
+.nt-survey-question legend { overflow-wrap: anywhere; }
+.nt-survey-question label { display: inline-flex; align-items: center; gap: 5px; }
+.nt-survey-question label > input { width: auto; }
 .nt-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
 .nt-outcard{position:sticky;top:12px}
 @media (max-width:900px){.nt-layout{grid-template-columns:1fr}.nt-outcard{position:sticky;top:auto;bottom:0;z-index:5;box-shadow:0 -6px 18px rgba(0,0,0,.12)}.nt-outcard #ntOut{height:5.5em;max-height:22vh}}
@@ -4979,7 +4988,7 @@ window.VHM_SUPPS = [
         <input id="ntAgeIn" inputmode="numeric" maxlength="6" placeholder="생년월일 6자리 (예: 480312)" autocomplete="off" value="${esc(N.age || '')}">
         <span id="ntAgeOut" class="hint">입력한 생년월일은 저장하지 않습니다.</span>
       </div>
-      <div class="nt-layout"><div class="card"><div class="card-body">
+      <div class="nt-layout"><div class="card nt-yellow-card"><div class="card-body">
         ${groups().map(g => `<div class="nt-group"><div class="lk-cat-h">${esc(g)}</div>${items(g)}</div>`).join('')}
         ${N.tpl.items.some(i => i.kind === 'num' && i.fields.some(f => f.range && (f.range.min !== '' || f.range.max !== ''))) ? '<p class="hint" style="margin:4px 0 0">수치 옆 정상·주의·높음·낮음은 참고용입니다. 기본 기준: 대한고혈압학회 2022 진료지침(정상 120/80 미만, 140/90 이상 고혈압), 대한당뇨병학회 진단기준(공복 100~125·식후 2시간 140~199 주의, 70 미만 저혈당, 당화혈색소 5.7~6.4% 주의·6.5% 이상 높음 — 이미 당뇨병 진단을 받은 분의 조절 목표는 개인마다 다름), 성인 맥박 60~100회/분. 기준은 ‘항목 편집’에서 바꿀 수 있습니다.</p>' : ''}
         ${N.tpl.items.some(i => i.fields.some(f => f.calc === 'minicog')) ? '<p class="hint" style="margin:4px 0 0">Mini-Cog: 3단어 회상(0~3점)과 시계그리기(정상 2점·비정상 0점)를 넣으면 총점(5점)이 자동으로 나오고, 0~2점이면 ‘인지저하 의심’으로 표시합니다(선별용·참고, Borson 등 2000). 총점과 판정은 메모에 넣지 않습니다.</p>' : ''}
@@ -4987,7 +4996,7 @@ window.VHM_SUPPS = [
         ${N.tpl.items.some(i => i.fields.some(f => f.norm)) ? '<p class="hint" style="margin:4px 0 0">악력: 각 손의 최댓값(kg)을 적고 성별·나이를 넣으세요. 또래 기준은 한국인 국민건강영양조사 2014–2015 악력 참고치(60세 이상, 5세 간격, 하위 20% 미만이면 ‘또래 하위 20%’), 근력 저하는 AWGS 2019 아시아 근감소증 기준(양손 중 큰 값이 남 28kg·여 18kg 미만). 성별·나이는 판정에만 쓰고 메모에는 넣지 않습니다.</p>' : ''}
         <label class="f" style="margin-top:8px">기타사항 (직접 적기) <span class="hint">— 메모의 *기타사항 아래에 한 줄씩 들어갑니다</span><textarea id="ntExtra" rows="2" maxlength="300" placeholder="체크 항목에 없는 기타 메모사항을 직접 적으세요">${esc(N.extra)}</textarea></label>
       </div></div>
-      <div class="card nt-outcard"><div class="card-body">
+      <div class="card nt-outcard nt-yellow-card"><div class="card-body">
         <div class="row" style="justify-content:space-between;margin-bottom:6px"><b>상담메모</b><span class="hint" id="ntCount"></span></div>
         <textarea id="ntOut" rows="12" aria-label="상담메모 (직접 입력·수정 가능)" placeholder="체크 항목으로 만든 문장이나 직접 작성한 상담메모를 저장할 수 있습니다.">${esc(N.out || '')}</textarea>
         <div id="consultationMemoTools"></div>
@@ -5922,7 +5931,7 @@ window.VHM_SUPPS = [
   function mount() {
     const box = $('#consultationTools'); if (!box) return;
     if (frame) cancelAnimationFrame(frame); frame = 0; active = null;
-    box.innerHTML = '<div class="card" style="padding:12px;margin:10px 0"><div class="row" style="flex-wrap:wrap;gap:8px"><b>상담메모 저장·손글씨</b><button type="button" class="primary" id="consultSave">새로 저장</button><button type="button" id="consultShow">저장 목록</button><button type="button" id="consultImport">Drive에서 불러오기</button><button type="button" id="consultConnect" hidden>Drive 연결 (작성 내용 초기화)</button></div><p class="hint" id="consultStatus" role="status" style="margin:8px 0"></p><p class="hint">저장1, 저장2…로 이 기기에 암호화 보관합니다. Drive 연결과 저장 시 동기화가 켜져 있으면 저장 버튼을 누를 때 Drive에도 보관합니다. 기존 태블릿 메모는 이 기기에서 동기화를 한 번 실행하세요. 저장 목록을 열면 연결된 Drive 자료도 불러옵니다. 입력 중에는 저장·전송하지 않습니다. ‘Drive에서도 삭제’는 메모 원본을 영구 삭제합니다. 재생성 방지용 삭제 표식에는 메모 내용이 포함되지 않습니다.</p><div id="consultList"></div><details id="consultBoard"><summary>손글씨 필기판 열기</summary><p class="hint">Apple Pencil·마우스로 바로 작성하세요. 기본은 펜 전용으로 손바닥 터치를 무시합니다. 화면 밖에서는 평소처럼 스크롤할 수 있습니다.</p><label class="row" style="gap:6px;margin:8px 0"><input type="checkbox" id="consultFinger" style="width:auto"> 손가락으로도 쓰기 (터치 필기)</label><div class="row" style="margin:8px 0;flex-wrap:wrap"><button type="button" id="consultPen">펜</button><button type="button" id="consultEraser">지우개</button><label>색상 <select id="consultColor" aria-label="펜 색상"><option value="#183f35">검정</option><option value="#b42318">빨강</option><option value="#1d4ed8">파랑</option></select></label><label>굵기 <select id="consultWidth" aria-label="펜 굵기"><option value="3">가는 펜</option><option value="6">굵은 펜</option></select></label><button type="button" id="consultUndo">한 획 취소</button><button type="button" id="consultEraseAll">필기 지우기</button></div><canvas id="consultCanvas" width="1000" height="600" aria-label="손글씨 필기판: 마우스·펜·터치로 작성" style="display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff;touch-action:none"></canvas><p class="hint">메모와 필기를 함께 저장합니다. 손글씨는 필기 모양대로 보관합니다.</p></details></div>';
+    box.innerHTML = '<div class="card nt-yellow-card" style="padding:12px;margin:10px 0"><div class="row" style="flex-wrap:wrap;gap:8px"><b>상담메모 저장·손글씨</b><button type="button" class="primary" id="consultSave">새로 저장</button><button type="button" id="consultShow">저장 목록</button><button type="button" id="consultImport">Drive에서 불러오기</button><button type="button" id="consultConnect" hidden>Drive 연결 (작성 내용 초기화)</button></div><p class="hint" id="consultStatus" role="status" style="margin:8px 0"></p><p class="hint">저장1, 저장2…로 이 기기에 암호화 보관합니다. Drive 연결과 저장 시 동기화가 켜져 있으면 저장 버튼을 누를 때 Drive에도 보관합니다. 기존 태블릿 메모는 이 기기에서 동기화를 한 번 실행하세요. 저장 목록을 열면 연결된 Drive 자료도 불러옵니다. 입력 중에는 저장·전송하지 않습니다. ‘Drive에서도 삭제’는 메모 원본을 영구 삭제합니다. 재생성 방지용 삭제 표식에는 메모 내용이 포함되지 않습니다.</p><div id="consultList"></div><details id="consultBoard"><summary>손글씨 필기판 열기</summary><p class="hint">Apple Pencil·마우스로 바로 작성하세요. 기본은 펜 전용으로 손바닥 터치를 무시합니다. 화면 밖에서는 평소처럼 스크롤할 수 있습니다.</p><label class="row" style="gap:6px;margin:8px 0"><input type="checkbox" id="consultFinger" style="width:auto"> 손가락으로도 쓰기 (터치 필기)</label><div class="row" style="margin:8px 0;flex-wrap:wrap"><button type="button" id="consultPen">펜</button><button type="button" id="consultEraser">지우개</button><label>색상 <select id="consultColor" aria-label="펜 색상"><option value="#183f35">검정</option><option value="#b42318">빨강</option><option value="#1d4ed8">파랑</option></select></label><label>굵기 <select id="consultWidth" aria-label="펜 굵기"><option value="3">가는 펜</option><option value="6">굵은 펜</option></select></label><button type="button" id="consultUndo">한 획 취소</button><button type="button" id="consultEraseAll">필기 지우기</button></div><canvas id="consultCanvas" width="1000" height="600" aria-label="손글씨 필기판: 마우스·펜·터치로 작성" style="display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff;touch-action:none"></canvas><p class="hint">메모와 필기를 함께 저장합니다. 손글씨는 필기 모양대로 보관합니다.</p></details></div>';
     $('#consultBoard').open = boardOpen; $('#consultBoard').ontoggle = e => { boardOpen = e.target.open; };
     $('#consultColor').value = color; $('#consultWidth').value = String(width);
     $('#consultFinger').checked = fingerEnabled;
@@ -5957,7 +5966,7 @@ window.VHM_SUPPS = [
     setBusy(busy); paintList(); bindBoard();
   }
   function status(text) { for (const id of ['#consultStatus','#consultMemoStatus']) if ($(id)) $(id).textContent = text; }
-  function setBusy(value) { busy = value; for (const s of ['#consultSave','#consultShow','#consultMemoSave','#consultMemoShow','#consultSync','#consultMemoSync','#consultAutoSync','#consultImport','#consultUndo','#consultEraseAll']) if ($(s)) $(s).disabled = value; paintList(); }
+  function setBusy(value) { busy = value; for (const s of ['#consultSave','#consultShow','#surveySave','#checklistSave','#consultMemoSave','#consultMemoShow','#consultSync','#consultMemoSync','#consultAutoSync','#consultImport','#consultUndo','#consultEraseAll']) if ($(s)) $(s).disabled = value; paintList(); }
   async function runAction(action) {
     if (busy) return; setBusy(true);
     try { await action(); } catch (e) { status(e.message || String(e)); toast(e.message || String(e),7000); }
@@ -7020,10 +7029,73 @@ window.VHM_SURVEYS = [
   }
 ];
 
+/* Checklists transcribed from the supplied image. Scores follow the printed legend. */
+(() => {
+  const yesNo = ['예', '아니오'];
+  const noYes = ['아니오', '예'];
+  const question = (label, options, points) => ({label, options, points});
+  const binary = (label, options = noYes) => question(label, options, [0, 1]);
+  const digital = label => question(label, ['거의 할 수 없음', '할 수 있으나 때때로 어려움', '별 어려움 없이 할 수 있음'], [0, 1, 2]);
+  function checklist(id, title, period, blocks) {
+    const fields = [];
+    const sections = blocks.map(([label, questions]) => {
+      const start = fields.length;
+      fields.push(...questions);
+      return {label, start, end: fields.length};
+    });
+    return {id, title, period, fields, sections, checklist:true};
+  }
+  window.VHM_SURVEYS.push(
+    checklist('frailty-checklist', '노쇠(허약)조사', '사회적 허약측정은 사진의 배점 행이 질문과 어긋나 있어 응답만 저장하며 합계에서 제외합니다.', [
+      ['A. 전반적 허약측정', [
+        binary('입원횟수 · 최근 1년간 병원에 입원한 적이 있습니까?', ['없다', '1회 이상']),
+        binary('건강상태 · 현재 본인의 건강이 어떻다고 생각하십니까?', ['좋다', '나쁘다']),
+        binary('약물사용 · 정기적으로 5가지 이상의 처방약을 드십니까?'),
+        binary('체중감소 · 최근 1년간 옷이 헐렁할 정도로 체중이 감소했습니까?'),
+        binary('우울 · 최근 한 달 동안 우울하거나 슬퍼진 적이 있습니까?', ['아니오', '가끔 이상']),
+        binary('배변 · 최근 한 달 동안 소변이나 대변이 저절로 나올 때(지릴 때)가 있었습니까?', ['아니오', '가끔 이상']),
+        binary('보행(TUG) · Timed Up & Go test (3m 걷기)', ['10초 이하', '10초 초과']),
+        binary('감각기능 · 일상생활 중에서 소리가 잘 들리지 않거나, 눈이 잘 보이지 않아서 문제가 생긴 적이 있습니까?', ['정상', '이상'])
+      ]],
+      ['B. 사회적 허약측정 · 채점 보류', [
+        question('작년과 비교하면 외출을 적게 하십니까?', yesNo),
+        question('매월 한 번이라도 친구들을 만납니까?', yesNo),
+        question('친구나 가족에게 도움이 된다고 느끼십니까?', yesNo),
+        question('혼자 살고 계십니까?', yesNo),
+        question('매일 누군가와 대화를 하십니까?', yesNo)
+      ]],
+      ['C. 인지기능 측정 도구', [
+        question('3가지 단어 회상', ['0점', '1점', '2점', '3점'], [0, 1, 2, 3]),
+        question('시계 그리기 (11시 10분)', ['0점', '2점'], [0, 2])
+      ]]
+    ]),
+    checklist('ai-iot-checklist', 'AI·IoT 기반 어르신 건강관리 참여여부 조사표', 'A영역은 사진 상단 배점표를 적용합니다(예 0점, 아니오 1점). B영역은 수행 수준에 따라 0~2점입니다.', [
+      ['A. 대면 우선군, 환경 및 선호도', [
+        binary('의자에 앉은 상태에서 부축이나 지팡이 없이 일어납니까?', yesNo),
+        binary('일주일에 한 번 이상 외출(나들이)합니까? (1~2주에 한 번 정도도 ‘예’)', yesNo),
+        binary('낮은 시력 또는 청력으로 인해 일상생활에 어려움을 경험하고 있습니까?', yesNo),
+        binary('스마트폰이 없거나, 인터넷 사용 불가 등으로 앱 사용이 불가능하십니까?', yesNo),
+        binary('AI·IoT 건강관리 서비스 참여를 희망하십니까?', yesNo)
+      ]],
+      ['B. 디지털 역량평가', [
+        digital('나는 스마트폰을 켜고 끌 수 있다.'),
+        digital('나는 스마트폰의 화면에 문자를 입력할 수 있다.'),
+        digital('나는 스마트폰의 밝기, 글자 크기 등을 조절할 수 있다.'),
+        digital('나는 스마트폰을 와이파이 네트워크에 연결할 수 있다.'),
+        digital('나는 스마트폰에서 필요한 앱(어플)을 검색하거나 설치, 삭제할 수 있다.'),
+        digital('나는 스마트폰의 블루투스 기능을 이용하여 다른 기기와 연결할 수 있다.'),
+        digital('나는 스마트폰을 이용하여 사진을 촬영하고 다른 사람에게 전송할 수 있다.')
+      ]]
+    ])
+  );
+})();
+
 /* Drafts stay in memory. Explicit saves use the encrypted consultation lifecycle. */
 (function(){
 'use strict';
-const forms=window.VHM_SURVEYS, drafts=new Map(), savedIds=new Map(); let current='';
+const forms=window.VHM_SURVEYS, drafts=new Map(), savedIds=new Map(); const current = {survey:'', checklist:''};
+const panelsOpen = {survey:true, checklist:true};
+let saving = false;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function validate(d){
  const f=forms.find(f=>f.id===d?.form);
@@ -7031,26 +7103,116 @@ function validate(d){
  d.answers.forEach((a,i)=>{const q=f.fields[i];if(q.options){if(q.multi){if(!Array.isArray(a)||new Set(a).size!==a.length||!a.every(v=>Number.isInteger(v)&&v>=0&&v<q.options.length))throw Error('조사표 선택값 오류');}else if(a!==null&&(!Number.isInteger(a)||a<0||a>=q.options.length))throw Error('조사표 선택값 오류');}else if(typeof a!=='string'||a.length>2000)throw Error('조사표 입력값 오류');});return d;
 }
 function fresh(f){return {form:f.id,name:'',answers:f.fields.map(q=>q.options?(q.multi?[]:null):'')};}
-function score(d){const n=d.form==='phq'?9:d.form==='sgds'?15:0;if(!n)return '';const a=d.answers.slice(0,n),done=a.filter(x=>x!==null).length;let total=a.reduce((s,v,i)=>s+(v===null?0:d.form==='phq'?v:([0,4,6,10,12].includes(i)?v===1:v===0)?1:0),0);return `${done}/${n}문항 응답 · ${done===n?'총점':'응답한 문항 점수'} ${total}점`+(d.form==='sgds'&&done===n&&total>=8?' · 전문의 상담 권유(원본 기준)':'')+(d.form==='phq'&&a[8]>0?' · 9번 응답에 따라 위험 확인 및 정신건강복지센터 연계 검토':'')+' · 선별검사이며 진단이 아닙니다.';}
+function checklistScore(d, f) {
+ let complete = true, total = 0, maximum = 0;
+ const sections = f.sections.map(section => {
+  let points = 0, max = 0, answered = 0, count = 0;
+  for (let i = section.start; i < section.end; i++) {
+   const values = f.fields[i].points;
+   if (!values) continue;
+   count++;
+   max += Math.max(...values);
+   const value = values[d.answers[i]];
+   if (value !== undefined) { points += value; answered++; }
+  }
+  if (!count) return '';
+  complete &&= answered === count;
+  total += points; maximum += max;
+  return `${section.label} ${points}/${max}점 (${answered}/${count}문항)`;
+ }).filter(Boolean);
+ return sections.join(' · ') + ` · ${complete?'채점 대상 합계':'현재 응답 합계'} ${total}/${maximum}점.`;
+}
+function score(d){const checklist=forms.find(f=>f.id===d.form&&f.checklist);if(checklist)return checklistScore(d,checklist);const n=d.form==='phq'?9:d.form==='sgds'?15:0;if(!n)return '';const a=d.answers.slice(0,n),done=a.filter(x=>x!==null).length;let total=a.reduce((s,v,i)=>s+(v===null?0:d.form==='phq'?v:([0,4,6,10,12].includes(i)?v===1:v===0)?1:0),0);return `${done}/${n}문항 응답 · ${done===n?'총점':'응답한 문항 점수'} ${total}점`+(d.form==='sgds'&&done===n&&total>=8?' · 전문의 상담 권유(원본 기준)':'')+(d.form==='phq'&&a[8]>0?' · 9번 응답에 따라 위험 확인 및 정신건강복지센터 연계 검토':'')+' · 선별검사이며 진단이 아닙니다.';}
 function mount(){
- const host=document.querySelector('#surveyTools');if(!host)return;
- host.innerHTML='<div class="card" style="padding:12px;margin:12px 0"><b>기초조사표 작성·저장</b><div class="row" id="surveyButtons" style="flex-wrap:wrap;gap:8px;margin:8px 0">'+forms.map(f=>`<button type="button" data-survey="${f.id}" aria-pressed="${current===f.id}">${esc(f.title)}</button>`).join('')+'</div><p class="hint">대상자 이름과 체크 응답만 입력해 저장하세요. 저장 목록·Drive 동기화·영구 삭제는 위의 상담메모 저장 기능을 함께 사용합니다. 입력 중에는 저장하지 않습니다.</p><div id="surveyEditor"></div></div>';
- host.querySelectorAll('[data-survey]').forEach(b=>b.onclick=()=>{current=b.dataset.survey;mount();});render();
+ const host=document.querySelector('#surveyTools');
+ if(!host)return;
+ host.innerHTML=[['survey','기초조사표 작성·저장'],['checklist','체크리스트 작성·저장']].map(([section,title])=>
+  `<details class="card nt-yellow-card nt-survey-panel" data-survey-panel="${section}"${panelsOpen[section]?' open':''}>
+    <summary>${title}</summary>
+    <div class="row nt-survey-actions" id="${section}Buttons">${forms.filter(f=>!!f.checklist===(section==='checklist')).map(f=>
+     `<button type="button" data-survey="${f.id}" aria-pressed="${current[section]===f.id}">${esc(f.title)}</button>`).join('')}</div>
+    <p class="hint">저장 목록에서 대상자 이름과 양식으로 구분합니다. 저장 시 기기에 암호화해 보관하고, Drive 동기화가 켜져 있으면 Drive에도 저장합니다.</p>
+    <div id="${section}Editor"></div>
+  </details>`).join('');
+ host.querySelectorAll('[data-survey-panel]').forEach(panel=>{
+  const section=panel.dataset.surveyPanel;
+  panel.ontoggle=()=>{if(panel.isConnected)panelsOpen[section]=panel.open;};
+  panel.querySelectorAll('[data-survey]').forEach(button=>button.onclick=()=>{
+   current[section]=button.dataset.survey;
+   panel.querySelectorAll('[data-survey]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+   render(section);
+  });
+  render(section);
+ });
 }
-function render(){
- const box=document.querySelector('#surveyEditor'),f=forms.find(f=>f.id===current);if(!box||!f)return;
- if(!drafts.has(f.id))drafts.set(f.id,fresh(f));const d=drafts.get(f.id);
- box.innerHTML=`<h3>${esc(f.title)}</h3><p class="hint">${esc(f.period)}</p><label class="f">대상자 이름<input id="surveyName" maxlength="80" autocomplete="off" value="${esc(d.name)}"></label>`+f.fields.map((q,i)=>`<fieldset style="margin:10px 0;border:1px solid var(--line);border-radius:8px;min-width:0"><legend>${i+1}. ${esc(q.label)}</legend>${q.options?'<div class="row" style="flex-wrap:wrap;gap:10px">'+q.options.map((v,k)=>`<label style="display:inline-flex;align-items:center;gap:5px"><input style="width:auto" type="${q.multi?'checkbox':'radio'}" name="survey-${i}" data-q="${i}" value="${k}" ${(q.multi?d.answers[i].includes(k):d.answers[i]===k)?'checked':''}>${esc(v)}</label>`).join('')+`</div>${q.multi?'':`<button type="button" class="small" data-unset="${i}">선택 해제</button>`}`:`<textarea rows="2" maxlength="2000" data-q="${i}">${esc(d.answers[i])}</textarea>`}</fieldset>`).join('')+`<p id="surveyScore" role="status">${esc(score(d))}</p><div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="primary" id="surveySave">이 조사표 새로 저장</button><button type="button" id="surveyReset">새 대상자 / 입력 지우기</button></div><p id="surveyStatus" role="status"></p>`;
- box.querySelector('#surveyName').oninput=e=>d.name=e.target.value;
- box.querySelectorAll('[data-q]').forEach(el=>el.oninput=()=>{const i=+el.dataset.q,q=f.fields[i];d.answers[i]=q.options?(q.multi?[...box.querySelectorAll(`[data-q="${i}"]:checked`)].map(x=>+x.value):+el.value):el.value;box.querySelector('#surveyScore').textContent=score(d);});
- box.querySelectorAll('[data-unset]').forEach(el=>el.onclick=()=>{d.answers[+el.dataset.unset]=null;render();});
- box.querySelector('#surveySave').onclick=async()=>{const b=box.querySelector('#surveySave');b.disabled=true;try{validate(d);await CONSULTATIONS.saveSurvey(structuredClone(d));const status=document.querySelector('#surveyStatus');if(status)status.textContent=document.querySelector('#consultStatus')?.textContent||'';}catch(e){box.querySelector('#surveyStatus').textContent=e.message;}finally{b.disabled=false;}};
- box.querySelector('#surveyReset').onclick=()=>{if(confirm('이 조사표의 이름과 응답을 지울까요? 저장본은 유지됩니다.')){drafts.set(f.id,fresh(f));savedIds.delete(f.id);render();}};
+function render(section){
+ const box=document.querySelector('#'+section+'Editor'),f=forms.find(f=>f.id===current[section]);
+ if(!box||!f)return;
+ if(!drafts.has(f.id))drafts.set(f.id,fresh(f));
+ const d=drafts.get(f.id);
+ const question=(q,i)=>`<fieldset class="nt-survey-question"><legend>${i+1}. ${esc(q.label)}</legend>${q.options?
+  '<div class="row nt-survey-actions">'+q.options.map((v,k)=>`<label><input type="${q.multi?'checkbox':'radio'}" name="${section}-${i}" data-q="${i}" value="${k}" ${(q.multi?d.answers[i].includes(k):d.answers[i]===k)?'checked':''}>${esc(v)}${q.points&&!v.endsWith('점')?' ('+q.points[k]+'점)':''}</label>`).join('')+
+  `</div>${q.multi?'':`<button type="button" class="small" data-unset="${i}">선택 해제</button>`}`:
+  `<textarea rows="2" maxlength="2000" data-q="${i}">${esc(d.answers[i])}</textarea>`}</fieldset>`;
+ const fields=f.sections?f.sections.map(s=>`<h4>${esc(s.label)}</h4>${f.fields.slice(s.start,s.end).map((q,i)=>question(q,s.start+i)).join('')}`).join(''):f.fields.map(question).join('');
+ box.innerHTML=`<h3>${esc(f.title)}</h3><p class="hint">${esc(f.period)}</p><label class="f">대상자 이름<input id="${section}Name" maxlength="80" autocomplete="off" value="${esc(d.name)}"></label>${fields}
+  <p id="${section}Score" role="status">${esc(score(d))}</p><div class="row nt-survey-actions"><button type="button" class="primary" id="${section}Save"${saving?' disabled':''}>이 ${f.checklist?'체크리스트':'조사표'} 새로 저장</button><button type="button" id="${section}Reset">새 대상자 / 입력 지우기</button></div><p id="${section}Status" role="status"></p>`;
+ const control=suffix=>box.querySelector('#'+section+suffix);
+ control('Name').oninput=e=>d.name=e.target.value;
+ const updateScore=()=>{control('Score').textContent=score(d);};
+ box.querySelectorAll('[data-q]').forEach(el=>el.oninput=()=>{
+  const i=+el.dataset.q,q=f.fields[i];
+  d.answers[i]=q.options?(q.multi?[...box.querySelectorAll(`[data-q="${i}"]:checked`)].map(x=>+x.value):+el.value):el.value;
+  updateScore();
+ });
+ box.querySelectorAll('[data-unset]').forEach(button=>button.onclick=()=>{
+  const input=box.querySelector(`[data-q="${button.dataset.unset}"]:checked`);
+  if(input)input.checked=false;
+  d.answers[+button.dataset.unset]=null;
+  updateScore();
+ });
+ control('Save').onclick=async()=>{
+  if(saving)return;
+  const status=control('Status');
+  const saveButtons=()=>document.querySelectorAll('#surveySave, #checklistSave');
+  saving=true;
+  saveButtons().forEach(button=>button.disabled=true);
+  try{
+   validate(d);
+   await CONSULTATIONS.saveSurvey(structuredClone(d));
+   status.textContent=document.querySelector('#consultStatus')?.textContent||'';
+  }catch(error){status.textContent=error.message;}
+  finally{saving=false;saveButtons().forEach(button=>button.disabled=false);}
+ };
+ control('Reset').onclick=()=>{
+  if(confirm('이 양식의 이름과 응답을 지울까요? 저장본은 유지됩니다.')){
+   drafts.set(f.id,fresh(f));savedIds.delete(f.id);render(section);
+  }
+ };
 }
-function restore(d,id){validate(d);if(id)savedIds.set(d.form,id);current=d.form;drafts.set(current,structuredClone(d));mount();document.querySelector('#surveyTools')?.scrollIntoView({block:'start'});}
-function clear(){savedIds.clear();drafts.clear();current='';mount();}
-function deleted(ids){for(const [form,id] of savedIds){if(ids.includes(id)){drafts.delete(form);savedIds.delete(form);if(current===form)current='';}}mount();}
-window.SURVEYS={mount,restore,validate,clear,score,deleted,markSaved:(d,id)=>savedIds.set(d.form,id)};mount();
+const sectionOf=id=>forms.find(f=>f.id===id)?.checklist?'checklist':'survey';
+function restore(d,id){
+ validate(d);
+ if(id)savedIds.set(d.form,id);
+ const section=sectionOf(d.form);
+ current[section]=d.form;
+ panelsOpen[section]=true;
+ drafts.set(d.form,structuredClone(d));
+ mount();
+ document.querySelector(`[data-survey-panel="${section}"]`)?.scrollIntoView({block:'start'});
+}
+function clear(){savedIds.clear();drafts.clear();current.survey=current.checklist='';mount();}
+function deleted(ids){
+ for(const [form,id] of savedIds){
+  if(!ids.includes(id))continue;
+  drafts.delete(form);savedIds.delete(form);
+  const section=sectionOf(form);
+  if(current[section]===form)current[section]='';
+ }
+ mount();
+}
+window.SURVEYS={mount,restore,validate,clear,score,deleted,markSaved:(d,id)=>savedIds.set(d.form,id)};
+mount();
 })();
 
 </script>

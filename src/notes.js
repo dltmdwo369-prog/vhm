@@ -649,7 +649,7 @@
         <input id="ntAgeIn" inputmode="numeric" maxlength="6" placeholder="생년월일 6자리 (예: 480312)" autocomplete="off" value="${esc(N.age || '')}">
         <span id="ntAgeOut" class="hint">입력한 생년월일은 저장하지 않습니다.</span>
       </div>
-      <div class="nt-layout"><div class="card"><div class="card-body">
+      <div class="nt-layout"><div class="card nt-yellow-card"><div class="card-body">
         ${groups().map(g => `<div class="nt-group"><div class="lk-cat-h">${esc(g)}</div>${items(g)}</div>`).join('')}
         ${N.tpl.items.some(i => i.kind === 'num' && i.fields.some(f => f.range && (f.range.min !== '' || f.range.max !== ''))) ? '<p class="hint" style="margin:4px 0 0">수치 옆 정상·주의·높음·낮음은 참고용입니다. 기본 기준: 대한고혈압학회 2022 진료지침(정상 120/80 미만, 140/90 이상 고혈압), 대한당뇨병학회 진단기준(공복 100~125·식후 2시간 140~199 주의, 70 미만 저혈당, 당화혈색소 5.7~6.4% 주의·6.5% 이상 높음 — 이미 당뇨병 진단을 받은 분의 조절 목표는 개인마다 다름), 성인 맥박 60~100회/분. 기준은 ‘항목 편집’에서 바꿀 수 있습니다.</p>' : ''}
         ${N.tpl.items.some(i => i.fields.some(f => f.calc === 'minicog')) ? '<p class="hint" style="margin:4px 0 0">Mini-Cog: 3단어 회상(0~3점)과 시계그리기(정상 2점·비정상 0점)를 넣으면 총점(5점)이 자동으로 나오고, 0~2점이면 ‘인지저하 의심’으로 표시합니다(선별용·참고, Borson 등 2000). 총점과 판정은 메모에 넣지 않습니다.</p>' : ''}
@@ -657,7 +657,7 @@
         ${N.tpl.items.some(i => i.fields.some(f => f.norm)) ? '<p class="hint" style="margin:4px 0 0">악력: 각 손의 최댓값(kg)을 적고 성별·나이를 넣으세요. 또래 기준은 한국인 국민건강영양조사 2014–2015 악력 참고치(60세 이상, 5세 간격, 하위 20% 미만이면 ‘또래 하위 20%’), 근력 저하는 AWGS 2019 아시아 근감소증 기준(양손 중 큰 값이 남 28kg·여 18kg 미만). 성별·나이는 판정에만 쓰고 메모에는 넣지 않습니다.</p>' : ''}
         <label class="f" style="margin-top:8px">기타사항 (직접 적기) <span class="hint">— 메모의 *기타사항 아래에 한 줄씩 들어갑니다</span><textarea id="ntExtra" rows="2" maxlength="300" placeholder="체크 항목에 없는 기타 메모사항을 직접 적으세요">${esc(N.extra)}</textarea></label>
       </div></div>
-      <div class="card nt-outcard"><div class="card-body">
+      <div class="card nt-outcard nt-yellow-card"><div class="card-body">
         <div class="row" style="justify-content:space-between;margin-bottom:6px"><b>상담메모</b><span class="hint" id="ntCount"></span></div>
         <textarea id="ntOut" rows="12" aria-label="상담메모 (직접 입력·수정 가능)" placeholder="체크 항목으로 만든 문장이나 직접 작성한 상담메모를 저장할 수 있습니다.">${esc(N.out || '')}</textarea>
         <div id="consultationMemoTools"></div>

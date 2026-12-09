@@ -133,7 +133,16 @@ rep('<!-- 선택 상자 -->', """<!-- 상담 메모 항목 편집 -->
 </dialog>
 
 <!-- 선택 상자 -->""")
-rep('dialog::backdrop{', """.nt-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
+rep('dialog::backdrop{', """/* Consultation and survey work areas */
+#tab-note .nt-yellow-card { background: #fff4b8; border-color: #e7d481; }
+.nt-survey-panel { padding: 12px; margin: 12px 0; }
+.nt-survey-panel > summary { cursor: pointer; font-weight: 700; }
+.nt-survey-actions { flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.nt-survey-question { margin: 10px 0; min-width: 0; border: 1px solid #d9c574; border-radius: 8px; }
+.nt-survey-question legend { overflow-wrap: anywhere; }
+.nt-survey-question label { display: inline-flex; align-items: center; gap: 5px; }
+.nt-survey-question label > input { width: auto; }
+.nt-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
 .nt-outcard{position:sticky;top:12px}
 @media (max-width:900px){.nt-layout{grid-template-columns:1fr}.nt-outcard{position:sticky;top:auto;bottom:0;z-index:5;box-shadow:0 -6px 18px rgba(0,0,0,.12)}.nt-outcard #ntOut{height:5.5em;max-height:22vh}}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}

@@ -755,3 +755,64 @@ window.VHM_SURVEYS = [
     ]
   }
 ];
+
+/* Checklists transcribed from the supplied image. Scores follow the printed legend. */
+(() => {
+  const yesNo = ['예', '아니오'];
+  const noYes = ['아니오', '예'];
+  const question = (label, options, points) => ({label, options, points});
+  const binary = (label, options = noYes) => question(label, options, [0, 1]);
+  const digital = label => question(label, ['거의 할 수 없음', '할 수 있으나 때때로 어려움', '별 어려움 없이 할 수 있음'], [0, 1, 2]);
+  function checklist(id, title, period, blocks) {
+    const fields = [];
+    const sections = blocks.map(([label, questions]) => {
+      const start = fields.length;
+      fields.push(...questions);
+      return {label, start, end: fields.length};
+    });
+    return {id, title, period, fields, sections, checklist:true};
+  }
+  window.VHM_SURVEYS.push(
+    checklist('frailty-checklist', '노쇠(허약)조사', '사회적 허약측정은 사진의 배점 행이 질문과 어긋나 있어 응답만 저장하며 합계에서 제외합니다.', [
+      ['A. 전반적 허약측정', [
+        binary('입원횟수 · 최근 1년간 병원에 입원한 적이 있습니까?', ['없다', '1회 이상']),
+        binary('건강상태 · 현재 본인의 건강이 어떻다고 생각하십니까?', ['좋다', '나쁘다']),
+        binary('약물사용 · 정기적으로 5가지 이상의 처방약을 드십니까?'),
+        binary('체중감소 · 최근 1년간 옷이 헐렁할 정도로 체중이 감소했습니까?'),
+        binary('우울 · 최근 한 달 동안 우울하거나 슬퍼진 적이 있습니까?', ['아니오', '가끔 이상']),
+        binary('배변 · 최근 한 달 동안 소변이나 대변이 저절로 나올 때(지릴 때)가 있었습니까?', ['아니오', '가끔 이상']),
+        binary('보행(TUG) · Timed Up & Go test (3m 걷기)', ['10초 이하', '10초 초과']),
+        binary('감각기능 · 일상생활 중에서 소리가 잘 들리지 않거나, 눈이 잘 보이지 않아서 문제가 생긴 적이 있습니까?', ['정상', '이상'])
+      ]],
+      ['B. 사회적 허약측정 · 채점 보류', [
+        question('작년과 비교하면 외출을 적게 하십니까?', yesNo),
+        question('매월 한 번이라도 친구들을 만납니까?', yesNo),
+        question('친구나 가족에게 도움이 된다고 느끼십니까?', yesNo),
+        question('혼자 살고 계십니까?', yesNo),
+        question('매일 누군가와 대화를 하십니까?', yesNo)
+      ]],
+      ['C. 인지기능 측정 도구', [
+        question('3가지 단어 회상', ['0점', '1점', '2점', '3점'], [0, 1, 2, 3]),
+        question('시계 그리기 (11시 10분)', ['0점', '2점'], [0, 2])
+      ]]
+    ]),
+    checklist('ai-iot-checklist', 'AI·IoT 기반 어르신 건강관리 참여여부 조사표', 'A영역은 사진 상단 배점표를 적용합니다(예 0점, 아니오 1점). B영역은 수행 수준에 따라 0~2점입니다.', [
+      ['A. 대면 우선군, 환경 및 선호도', [
+        binary('의자에 앉은 상태에서 부축이나 지팡이 없이 일어납니까?', yesNo),
+        binary('일주일에 한 번 이상 외출(나들이)합니까? (1~2주에 한 번 정도도 ‘예’)', yesNo),
+        binary('낮은 시력 또는 청력으로 인해 일상생활에 어려움을 경험하고 있습니까?', yesNo),
+        binary('스마트폰이 없거나, 인터넷 사용 불가 등으로 앱 사용이 불가능하십니까?', yesNo),
+        binary('AI·IoT 건강관리 서비스 참여를 희망하십니까?', yesNo)
+      ]],
+      ['B. 디지털 역량평가', [
+        digital('나는 스마트폰을 켜고 끌 수 있다.'),
+        digital('나는 스마트폰의 화면에 문자를 입력할 수 있다.'),
+        digital('나는 스마트폰의 밝기, 글자 크기 등을 조절할 수 있다.'),
+        digital('나는 스마트폰을 와이파이 네트워크에 연결할 수 있다.'),
+        digital('나는 스마트폰에서 필요한 앱(어플)을 검색하거나 설치, 삭제할 수 있다.'),
+        digital('나는 스마트폰의 블루투스 기능을 이용하여 다른 기기와 연결할 수 있다.'),
+        digital('나는 스마트폰을 이용하여 사진을 촬영하고 다른 사람에게 전송할 수 있다.')
+      ]]
+    ])
+  );
+})();
