@@ -1,0 +1,14 @@
+.public-header,.public-nav,.public-page{max-width:70rem;margin:auto;padding:1rem}
+.public-header h1{margin:0;font-size:1.5rem}.public-header p{margin:.2rem 0;color:var(--sub)}
+.public-nav,.public-filters,#public-plan-form,.public-month{display:flex;flex-wrap:wrap;gap:.65rem;align-items:end}
+.public-nav a{border:1px solid var(--line);border-radius:.5rem;padding:.45rem .65rem;background:var(--card)}
+.public-nav a[aria-current]{background:var(--accent);color:white}
+.public-page h2{margin-top:0}.public-page input,.public-page select{max-width:100%}
+.public-filters label,#public-plan-form label{display:grid;gap:.2rem;min-width:0}
+.public-filters{margin-bottom:1rem}.public-filters input{width:min(100%,19rem)}
+.public-page details,.public-list li{padding:.65rem;border:1px solid var(--line);background:var(--card);border-radius:.5rem}
+#referral-needs fieldset{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0;border:1px solid var(--line)}
+.public-list{display:grid;gap:.55rem}.public-list dt{font-weight:700}.public-list dd{margin:0 0 .5rem;white-space:pre-line;overflow-wrap:anywhere}
+.public-list ul{padding-left:1.4rem}.public-month{align-items:center;margin-top:1rem}
+#plan-list{padding:0;list-style:none}#plan-list button{margin-left:.45rem}
+[hidden]{display:none!important}.public-page:focus-within{scroll-margin-top:1rem}

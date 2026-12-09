@@ -6,3 +6,5 @@ __pycache__/
 /tests/referral-form.txt
 /tests/backup.json
 /tests/dl.txt
+
+/dist/

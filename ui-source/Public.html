@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>VHM Public · 방문건강관리 업무지원</title>
+<link rel="stylesheet" href="public.css">
+<script defer src="public.js"></script>
+</head>
+<body>
+<header class="public-header">
+  <h1>VHM Public</h1>
+  <p>방문건강관리 업무지원</p>
+</header>
+<nav class="public-nav" aria-label="업무지원 메뉴">
+  <a href="#tab-edu" aria-current="page">건강교육·실무지침</a>
+  <a href="#tab-link">연계 안내</a>
+  <a href="#tab-forms">공개 양식</a>
+  <a href="#tab-age">만 나이 계산</a>
+  <a href="#tab-plan">일반 업무 일정</a>
+</nav>
+<section class="public-page" id="tab-edu" aria-label="건강교육·실무지침"></section>
+<section class="public-page" id="tab-link" hidden>
+  <h2>연계 안내</h2>
+  <div class="public-filters">
+    <label>서비스 검색 <input id="referral-query" type="search" autocomplete="off" maxlength="120"></label>
+    <label>분야 <select id="referral-field"></select></label>
+    <label>자격 <select id="referral-group"></select></label>
+    <label>의뢰 방식 <select id="referral-route"></select></label>
+    <label>접수 상태 <select id="referral-intake"></select></label>
+  </div>
+  <details id="public-needs"><summary>대상자 요구 체크</summary><div id="referral-needs"></div></details>
+  <p id="referral-count" role="status"></p>
+  <p>추천 결과는 검토 후보입니다. 실제 신청 자격과 접수 상태는 담당기관에서 확인하세요.</p>
+  <div id="referral-results" class="public-list"></div>
+</section>
+<section class="public-page" id="tab-forms" hidden>
+  <h2>공개 양식</h2>
+  <ul>
+    <li><a href="forms/survey-all-p1-4.pdf" download>방문건강관리 설문지 전체 (1~4쪽)</a></li>
+    <li><a href="forms/simple-survey-p12.pdf" download>간이 설문지 (1·2쪽)</a></li>
+    <li><a href="forms/base-survey-p34.pdf" download>기초조사표 (3·4쪽)</a></li>
+    <li><a href="forms/sgds-k-short-form.pdf" download>노인우울척도 (SGDS-K)</a></li>
+  </ul>
+</section>
+<section class="public-page" id="tab-age" hidden>
+  <h2>만 나이 계산</h2>
+  <label>생년월일 <input id="public-birth" type="date" autocomplete="off"></label>
+  <button id="age-clear" type="button">지우기</button>
+  <p id="public-age" role="status">생년월일은 화면에서만 사용합니다.</p>
+</section>
+<section class="public-page" id="tab-plan" hidden>
+  <h2>일반 업무 일정</h2>
+  <p>일정은 이 브라우저에만 저장됩니다. 날짜, 시간, 업무 유형을 선택할 수 있습니다.</p>
+  <form id="public-plan-form">
+    <label>날짜 <input id="plan-date" type="date" required></label>
+    <label>시간 (선택) <input id="plan-time" type="time"></label>
+    <label>유형 <select id="plan-type" required>
+      <option value="work">일반 업무</option><option value="education">교육</option>
+      <option value="meeting">회의</option><option value="monthly">월간 업무 계획</option>
+    </select></label>
+    <button type="submit" class="primary" id="plan-save">일정 추가</button>
+    <button type="button" id="plan-cancel" hidden>편집 취소</button>
+  </form>
+  <div class="public-month">
+    <button type="button" id="plan-previous">이전 달</button>
+    <strong id="plan-month" aria-live="polite"></strong>
+    <button type="button" id="plan-next">다음 달</button>
+  </div>
+  <p id="plan-status" role="status"></p>
+  <ul id="plan-list" class="public-list"></ul>
+</section>
+</body>
+</html>

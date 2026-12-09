@@ -1,7 +1,7 @@
 # 웹앱 화면(Index.html)을 호스팅용 index.html 로 바꿉니다.
 # 원본: ui-source/Index.html, Handouts.html  +  src/gcal-api.js
+import argparse
 import os, re, json
-import os
 ROOT = os.path.dirname(os.path.abspath(__file__)) + '/'
 SRC = ROOT + 'ui-source/'
 H = ROOT
@@ -300,11 +300,14 @@ s = s.replace('</body>', '<script>\n' + open(H + 'src/consultations.js', encodin
 s = s.replace('</body>', '<script>\n' + open(H + 'src/phis-model.js', encoding='utf-8').read() + '\n</script>\n<script>\n' + open(H + 'src/phis.js', encoding='utf-8').read() + '\n</script>\n</body>', 1)
 assert 'google.script' not in s, 'google.script 남음'
 assert '<?' not in s, '템플릿 태그 남음'
-os.makedirs(H + 'site', exist_ok=True)
+parser = argparse.ArgumentParser(description='Build legacy VHM static site')
+parser.add_argument('--output', default=H + 'site', help='Legacy build output directory')
+output = os.path.abspath(parser.parse_args().output)
+os.makedirs(output, exist_ok=True)
 # Interactive surveys share encrypted consultation persistence.
 s = s.replace('</body>', '<script>\n' + open(H + 'src/survey-data.js', encoding='utf-8').read() + '\n' + open(H + 'src/surveys.js', encoding='utf-8').read() + '\n</script>\n</body>', 1)
-open(H + 'site/index.html', 'w', encoding='utf-8').write(s)
-cfg = H + 'site/config.js'
+open(os.path.join(output, 'index.html'), 'w', encoding='utf-8').write(s)
+cfg = os.path.join(output, 'config.js')
 if not os.path.exists(cfg):
     open(cfg, 'w', encoding='utf-8').write(
         "// 설치 안내에서 받은 '클라이언트 ID'를 아래 따옴표 안에 붙여넣으세요.\n"
@@ -312,7 +315,6 @@ if not os.path.exists(cfg):
         "window.VHM_CONFIG = { clientId: '' };\n")
 # Root and site/ are both supported static deployment locations.
 import shutil
-shutil.copytree(H + 'education', H + 'site/education', dirs_exist_ok=True)
-shutil.copytree(H + 'forms', H + 'site/forms', dirs_exist_ok=True)
-shutil.copytree(H + 'assets', H + 'site/assets', dirs_exist_ok=True)
+for folder in ('education', 'forms', 'assets'):
+    shutil.copytree(H + folder, os.path.join(output, folder), dirs_exist_ok=True)
 print('ok', len(s))

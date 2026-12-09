@@ -8,6 +8,7 @@
   const LS = 'vhm-notes-tpl';
   const HIRA_MEDICATION_URL = 'https://www.hira.or.kr/rb/dur/form.do?pgmid=HIRAA050300000100';
   const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-3);
+  const safeId = id => typeof id === 'string' && /^[a-zA-Z0-9_-]+$/.test(id) && !['__proto__','constructor','prototype'].includes(id);
   const KINDS = { one: '하나 고르기', many: '여러 개 고르기', num: '숫자 입력', drugs: '약 검색', lead: '입력칸 + 하나 고르기', acute: '여러 개 + 치료중·완치', text: '직접 적기 (+ 빠른 입력)' };
   const SCHEMA = 18;
   const NOTE_ITEMS = ['만성질환', '급성질환', '눈·귀·구강', '눈·귀·구강·관절', '관절'];   // 고른 보기마다 메모 칸 (사용자 요청 2026-11-12)
@@ -146,6 +147,10 @@
   }
   function clean(d, merge = true) {
     const base = defaults(!merge); if (!d || !Array.isArray(d.items)) return base;
+    // IDs are used in attribute values, DOM selectors and draft object keys.
+    if (d.items.some(item => !item || (item.id != null && item.id !== '' && !safeId(item.id)))) {
+      throw new Error('질문 항목 ID 형식이 올바르지 않습니다.');
+    }
     if (d.defaultsPending && !(d.schema >= 2)) return base;   // 아직 손대지 않은 예전 임시 틀은 새 기본 틀로
     const rg = r => ({ min: String((r && r.min) ?? '').slice(0, 8), max: String((r && r.max) ?? '').slice(0, 8), warn: String((r && r.warn) ?? '').slice(0, 8) });
     const out = { schema: SCHEMA, updatedAt: d.updatedAt || null, defaultsPending: !!d.defaultsPending, joiner: d.joiner === '\n' ? '\n' : ' ', flagInMemo: !!d.flagInMemo, dash: d.schema >= 11 ? d.dash !== false : true,
@@ -905,7 +910,6 @@
   }
   function validateSaved(d) {
     if (!d || !d.tpl || !Array.isArray(d.tpl.items) || d.tpl.items.length > 300 || typeof d.out !== 'string' || d.out.length > 100000) throw new Error('저장된 상담메모 형식이 올바르지 않습니다.');
-    const safeId = id => typeof id === 'string' && /^[a-zA-Z0-9_-]+$/.test(id) && !['__proto__','constructor','prototype'].includes(id);
     if (!d.tpl.items.every(i => i && safeId(i.id) && Array.isArray(i.options) && Array.isArray(i.fields))) throw new Error('질문 항목 ID 또는 형식이 올바르지 않습니다.');
     const tpl = clean(d.tpl, false), pick = d.pick || {};
     for (const it of tpl.items) {

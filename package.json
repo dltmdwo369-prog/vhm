@@ -4,6 +4,8 @@
   "scripts": {
     "build": "python3 build_site.py",
     "test": "node tests/run-tests.cjs",
+    "build:workos": "python3 build_workos.py",
+    "test:workos": "node tests/test-workos-phis-handoff.js && node tests/test-workos-review-readback.js && node tests/test-workos-split.js",
     "dev:phis": "python3 _dev/serve_phis_simulator.py --development",
     "build:phis-standalone": "node _dev/build_phis_standalone.cjs"
   },
