@@ -103,6 +103,28 @@ VHM 현장 상담기록 작성
 
 향후 기존 `offline-memo.html` 복호화 원본이나 정확한 복호화 출력 인터페이스가 확인되면, **그 원문 출력을 어댑터에 연결하는 테스트만 추가**합니다. 암호화 파일 포맷과 기존 암복호화 엔진은 변경하지 않습니다.
 
+
+## PAD 변수 평면 JSON 인터페이스 — 합성 데이터 전용
+
+WorkOS 입력 어댑터와 PAD 흐름을 **변수 계약**으로 분리했습니다.
+
+- 모듈: `_dev/phis-simulator/workos-pad-variables.js`
+- 샘플 생성: `node _dev/phis-simulator/generate-pad-variables-fixture.js ./workos-synthetic-pad-vars.json` (**새 파일만 생성; 기존 파일 덮어쓰기 거부**)
+- 자동 검증: `tests/test-workos-pad-variables.js`
+- 생성되는 필드: `schemaVersion`, `environment`, `jobId`, `registrationNumber`, `consultationDate`, `testMemo`, `memoSha256`.
+- `environment`는 **항상 `PHIS_SIMULATOR_ONLY`**, 등록번호는 합성값 3개로 제한합니다. `testMemo`는 디코딩·정규화·개행 재작성 없이 정확히 보존합니다.
+- 검증 시 `testMemo`의 SHA-256과 `memoSha256` 값이 일치하는지 확인합니다. 한글·이모지·CRLF/LF·탭이 변경되면 실패합니다.
+
+### PAD에서 샘플 파일을 읽는 개발 절차(가상 PHIS 전용)
+
+1. 기존 PAD 성공 흐름을 **복사**해 별도의 가상 테스트 흐름으로 사용합니다.
+2. 위 명령으로 만든 **합성 JSON** 파일을 PAD의 파일 텍스트 읽기 액션으로 읽습니다(UTF-8).
+3. JSON을 사용자 지정 개체로 변환하고 키 이름을 확인합니다. `environment=PHIS_SIMULATOR_ONLY`가 아니면 즉시 중단합니다.
+4. `testMemo`를 기존 가상 시뮬레이터의 테스트 메모 변수로 전달할 수 있게 설계합니다. 단, **기존 PAD V7 배치 JSON과 형식이 다르므로 그 배치 로직에 이 평면 JSON을 그대로 입력하지 않습니다.** 별도 변수 매핑 테스트가 필요합니다.
+5. 합성 메모 원문·바이트 해시·가상 ID를 확인하고, 승인된 테스트 절차에서만 가상 화면 동작을 진행합니다. **실제 PHIS Edge 탭에는 연결하거나 입력하지 않습니다.**
+
+> 표준 JSON을 만들었다는 것은 **PAD GUI의 변수 매핑과 실제 시뮬레이터 입력까지 실행 검증했다는 의미가 아닙니다.** 기존 V5~V11 흐름은 수정하지 않았습니다. 운영 PHIS의 자동 입력/저장도 구현하지 않았습니다.
+
 ## 사용자/개발자 체크포인트
 
 - **유지:** 기존 PAD UI 요소 식별 흐름, 가상 PHIS V5~V8 성공본, VHM PHIS 요청 암호화 구조, 기존 `.vhmx` 원본.

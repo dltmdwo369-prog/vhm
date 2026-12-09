@@ -9,9 +9,12 @@ on:
       - 'tests/test-workos-review-readback.js'
       - '_dev/phis-simulator/workos-decrypted-text-adapter.js'
       - 'tests/test-workos-decrypted-text-adapter.js'
+      - '_dev/phis-simulator/workos-pad-variables.js'
+      - '_dev/phis-simulator/generate-pad-variables-fixture.js'
+      - 'tests/test-workos-pad-variables.js'
       - '.github/workflows/workos-phis-handoff.yml'
   push:
-    branches: [feature/workos-phis-handoff-contract, feature/workos-synthetic-review-readback, feature/workos-decrypted-text-adapter]
+    branches: [feature/workos-phis-handoff-contract, feature/workos-synthetic-review-readback, feature/workos-decrypted-text-adapter, feature/workos-pad-variable-payload]
     paths:
       - 'docs/WORKOS_PHIS_PAD_HANDOFF.md'
       - '_dev/phis-simulator/workos-handoff-contract.js'
@@ -20,6 +23,9 @@ on:
       - 'tests/test-workos-review-readback.js'
       - '_dev/phis-simulator/workos-decrypted-text-adapter.js'
       - 'tests/test-workos-decrypted-text-adapter.js'
+      - '_dev/phis-simulator/workos-pad-variables.js'
+      - '_dev/phis-simulator/generate-pad-variables-fixture.js'
+      - 'tests/test-workos-pad-variables.js'
       - '.github/workflows/workos-phis-handoff.yml'
 permissions:
   contents: read
@@ -36,3 +42,5 @@ jobs:
           node tests/test-workos-phis-handoff.js
           node tests/test-workos-review-readback.js
           node tests/test-workos-decrypted-text-adapter.js
+          node tests/test-workos-pad-variables.js
+          node _dev/phis-simulator/generate-pad-variables-fixture.js /tmp/workos-synthetic-pad-vars.json
