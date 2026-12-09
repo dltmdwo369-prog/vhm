@@ -1,0 +1,46 @@
+// Synthetic-only end-to-end state machine and integrity tests. Never accesses PHIS.
+'use strict';
+const assert=require('node:assert/strict');
+const {createSyntheticWorkflow,sha}=require('../_dev/phis-simulator/workos-review-readback');
+const base={schemaVersion:1,environment:'PHIS_SIMULATOR_ONLY',jobId:'sim-job-workos-0001',target:{registrationNumber:'00000001'},consultationDate:'2026-12-10',memo:{text:'TEST_WORKOS_001\n가상 방문상담 기록: 가나다 ABC ①😀 #&%\r\n둘째 줄\t끝\n'}};
+const mk=(job=base,store=new Map(),extra={})=>createSyntheticWorkflow({store,job,matchCount:1,uiMatches:true,...extra});
+const store=new Map(),flow=mk(base,store);
+assert.equal(flow.getState().status,'DRAFT_REVIEW');
+assert.throws(()=>flow.simulateSave(),{code:'NOT_APPROVED'});
+assert.throws(()=>flow.verify({}),{code:'NOT_SAVED'});
+const preview=flow.preview();
+assert.equal(preview.memoText,base.memo.text);
+assert.equal(preview.memoHash,sha(base.memo.text));
+assert.equal(store.size,0);
+assert.equal(flow.approve({confirmed:true,registrationNumber:preview.registrationNumber,consultationDate:preview.consultationDate,memoHash:preview.memoHash}).status,'APPROVED_TO_SAVE');
+assert.equal(store.size,0,'approval must never auto-save');
+assert.equal(flow.simulateSave().status,'SAVED_UNVERIFIED');
+assert.equal(store.size,1);
+assert.throws(()=>flow.simulateSave(),{code:'NOT_APPROVED'});
+assert.equal(flow.getState().status,'SAVED_UNVERIFIED');
+const saved=store.get(base.jobId);
+assert.equal(saved.memoText,base.memo.text);
+assert.equal(Buffer.compare(Buffer.from(saved.memoText),Buffer.from(base.memo.text)),0);
+assert.equal(flow.verify({...saved}).status,'VERIFIED');
+assert.throws(()=>flow.verify(saved),{code:'NOT_SAVED'});
+const duplicate=mk(base,store);
+assert.equal(duplicate.getState().status,'HALTED');
+assert.equal(duplicate.getState().reason,'POSSIBLE_DUPLICATE');
+const reviewMismatch=mk({...base,jobId:'sim-job-workos-0002'},new Map());
+assert.equal(reviewMismatch.approve({confirmed:true,registrationNumber:'00000002',consultationDate:base.consultationDate,memoHash:sha(base.memo.text)}).reason,'REVIEW_MISMATCH');
+assert.equal(reviewMismatch.getState().status,'HALTED');
+assert.throws(()=>reviewMismatch.simulateSave(),{code:'NOT_APPROVED'});
+for(const conditions of [{matchCount:0},{matchCount:2},{uiMatches:false},{existingRecord:true}]){
+ const f=mk({...base,jobId:'sim-job-workos-0003'},new Map(),conditions);
+ assert.equal(f.getState().status,'HALTED');
+ assert.throws(()=>f.preview(),{code:'NOT_READY_FOR_REVIEW'});
+}
+const tamperStore=new Map();const tampered=mk({...base,jobId:'sim-job-workos-0004'},tamperStore);
+const p=tampered.preview();
+tampered.approve({confirmed:true,registrationNumber:p.registrationNumber,consultationDate:p.consultationDate,memoHash:p.memoHash});
+tampered.simulateSave();
+const record={...tamperStore.get('sim-job-workos-0004'),memoText:base.memo.text.replace('가나다','나다가')};
+assert.equal(tampered.verify(record).reason,'READBACK_MISMATCH');
+assert.equal(tampered.getState().status,'HALTED');
+assert.throws(()=>tampered.verify(tamperStore.get('sim-job-workos-0004')),{code:'NOT_SAVED'});
+console.log('PASS WorkOS synthetic human review, no autosave, exact UTF-8 payload, independent readback, duplicate and mismatch stop');
