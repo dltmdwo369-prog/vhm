@@ -14,7 +14,7 @@ function validateSyntheticJob(job){
  if(typeof job.jobId!=='string'||!/^sim-job-workos-[a-zA-Z0-9-]{1,32}$/.test(job.jobId))fail('INVALID_JOB_ID');
  if(!exact(job.target,['registrationNumber'])||!FIXTURE_NUMBERS.includes(job.target.registrationNumber))fail('SYNTHETIC_TARGET_ONLY');
  if(!validDate(job.consultationDate))fail('INVALID_DATE');
- if(!exact(job.memo,['text'])||typeof job.memo.text!=='string'||!job.memo.text.trim()||job.memo.text.length>100000||!/^TEST_WORKOS_[0-9]{3}(?:[\r\n]|$)/.test(job.memo.text))fail('SYNTHETIC_MEMO_ONLY');
+ if(!exact(job.memo,['text'])||typeof job.memo.text!=='string'||!job.memo.text.trim()||job.memo.text.length>100000||(!/^TEST_WORKOS_[0-9]{3}/.test(job.memo.text)||job.memo.text.length<=15))fail('SYNTHETIC_MEMO_ONLY');
  if(/\u0000/.test(job.memo.text)||/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(job.memo.text))fail('INVALID_MEMO_ENCODING');
  // Keep the memo byte-for-byte semantically unchanged: no trim, newline normalization or recoding.
  return Object.freeze({schemaVersion:1,environment:job.environment,jobId:job.jobId,
