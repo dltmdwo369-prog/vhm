@@ -762,6 +762,11 @@ window.VHM_SURVEYS = [
   const noYes = ['아니오', '예'];
   const question = (label, options, points) => ({label, options, points});
   const binary = (label, options = noYes) => question(label, options, [0, 1]);
+  // Keep the saved answer indices (0 = yes, 1 = no) even when the printed order is reversed.
+  const social = (label, noFirst = false) => ({
+    ...question(label, yesNo, noFirst ? [1, 0] : [0, 1]),
+    optionOrder: noFirst ? [1, 0] : [0, 1]
+  });
   const digital = label => question(label, ['거의 할 수 없음', '할 수 있으나 때때로 어려움', '별 어려움 없이 할 수 있음'], [0, 1, 2]);
   function checklist(id, title, period, blocks) {
     const fields = [];
@@ -773,7 +778,7 @@ window.VHM_SURVEYS = [
     return {id, title, period, fields, sections, checklist:true};
   }
   window.VHM_SURVEYS.push(
-    checklist('frailty-checklist', '노쇠(허약)조사', '사회적 허약측정은 사진의 배점 행이 질문과 어긋나 있어 응답만 저장하며 합계에서 제외합니다.', [
+    checklist('frailty-checklist', '노쇠(허약)조사', 'B. 사회적 허약측정은 사진의 배점표를 위에서부터 9~13번에 적용합니다. 각 문항의 첫 보기는 0점, 두 번째 보기는 1점입니다.', [
       ['A. 전반적 허약측정', [
         binary('입원횟수 · 최근 1년간 병원에 입원한 적이 있습니까?', ['없다', '1회 이상']),
         binary('건강상태 · 현재 본인의 건강이 어떻다고 생각하십니까?', ['좋다', '나쁘다']),
@@ -784,12 +789,12 @@ window.VHM_SURVEYS = [
         binary('보행(TUG) · Timed Up & Go test (3m 걷기)', ['10초 이하', '10초 초과']),
         binary('감각기능 · 일상생활 중에서 소리가 잘 들리지 않거나, 눈이 잘 보이지 않아서 문제가 생긴 적이 있습니까?', ['정상', '이상'])
       ]],
-      ['B. 사회적 허약측정 · 채점 보류', [
-        question('작년과 비교하면 외출을 적게 하십니까?', yesNo),
-        question('매월 한 번이라도 친구들을 만납니까?', yesNo),
-        question('친구나 가족에게 도움이 된다고 느끼십니까?', yesNo),
-        question('혼자 살고 계십니까?', yesNo),
-        question('매일 누군가와 대화를 하십니까?', yesNo)
+      ['B. 사회적 허약측정', [
+        social('작년과 비교하면 외출을 적게 하십니까?', true),
+        social('매월 한 번이라도 친구들을 만납니까?'),
+        social('친구나 가족에게 도움이 된다고 느끼십니까?'),
+        social('혼자 살고 계십니까?', true),
+        social('매일 누군가와 대화를 하십니까?')
       ]],
       ['C. 인지기능 측정 도구', [
         question('3가지 단어 회상', ['0점', '1점', '2점', '3점'], [0, 1, 2, 3]),

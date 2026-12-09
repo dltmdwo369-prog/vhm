@@ -58,10 +58,17 @@ function render(section){
  if(!box||!f)return;
  if(!drafts.has(f.id))drafts.set(f.id,fresh(f));
  const d=drafts.get(f.id);
- const question=(q,i)=>`<fieldset class="nt-survey-question"><legend>${i+1}. ${esc(q.label)}</legend>${q.options?
-  '<div class="row nt-survey-actions">'+q.options.map((v,k)=>`<label><input type="${q.multi?'checkbox':'radio'}" name="${section}-${i}" data-q="${i}" value="${k}" ${(q.multi?d.answers[i].includes(k):d.answers[i]===k)?'checked':''}>${esc(v)}${q.points&&!v.endsWith('점')?' ('+q.points[k]+'점)':''}</label>`).join('')+
-  `</div>${q.multi?'':`<button type="button" class="small" data-unset="${i}">선택 해제</button>`}`:
-  `<textarea rows="2" maxlength="2000" data-q="${i}">${esc(d.answers[i])}</textarea>`}</fieldset>`;
+ const question=(q,i)=>{
+  const choices=q.options?(q.optionOrder||q.options.map((_,index)=>index)).map(index=>{
+   const option=q.options[index];
+   const checked=q.multi?d.answers[i].includes(index):d.answers[i]===index;
+   const points=q.points&&!option.endsWith('점')?' ('+q.points[index]+'점)':'';
+   return `<label><input type="${q.multi?'checkbox':'radio'}" name="${section}-${i}" data-q="${i}" value="${index}" ${checked?'checked':''}>${esc(option)}${points}</label>`;
+  }).join(''):'';
+  const field=q.options?`<div class="row nt-survey-actions">${choices}</div>${q.multi?'':`<button type="button" class="small" data-unset="${i}">선택 해제</button>`}`:
+   `<textarea rows="2" maxlength="2000" data-q="${i}">${esc(d.answers[i])}</textarea>`;
+  return `<fieldset class="nt-survey-question"><legend>${i+1}. ${esc(q.label)}</legend>${field}</fieldset>`;
+ };
  const fields=f.sections?f.sections.map(s=>`<h4>${esc(s.label)}</h4>${f.fields.slice(s.start,s.end).map((q,i)=>question(q,s.start+i)).join('')}`).join(''):f.fields.map(question).join('');
  box.innerHTML=`<h3>${esc(f.title)}</h3><p class="hint">${esc(f.period)}</p><label class="f">대상자 이름<input id="${section}Name" maxlength="80" autocomplete="off" value="${esc(d.name)}"></label>${fields}
   <p id="${section}Score" role="status">${esc(score(d))}</p><div class="row nt-survey-actions"><button type="button" class="primary" id="${section}Save"${saving?' disabled':''}>이 ${f.checklist?'체크리스트':'조사표'} 새로 저장</button><button type="button" id="${section}Reset">새 대상자 / 입력 지우기</button></div><p id="${section}Status" role="status"></p>`;

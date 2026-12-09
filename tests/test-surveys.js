@@ -92,8 +92,20 @@ const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
   await page.locator(`#checklistEditor input[data-q="${q}"][value="${value}"]`).check();
  }
  const frailty=await page.locator('#checklistScore').textContent();
- check('frailty subtotal applies clock/recall weights and leaves unclear social scoring out',
-  frailty.includes('1/8점 (1/8문항)')&&frailty.includes('5/5점 (2/2문항)')&&frailty.includes('현재 응답 합계 6/13점'));
+ check('frailty subtotal includes social scoring and keeps clock/recall weights',
+  frailty.includes('1/8점 (1/8문항)')&&frailty.includes('5/5점 (2/2문항)')&&frailty.includes('0/5점 (1/5문항)')&&frailty.includes('현재 응답 합계 6/18점'));
+ const socialOrder=await page.locator('#checklistEditor fieldset').evaluateAll(fields=>fields.slice(8,13).map(field=>
+  [...field.querySelectorAll('label')].map(label=>label.textContent.trim())));
+ const noFirst=['아니오 (0점)','예 (1점)'];
+ const yesFirst=['예 (0점)','아니오 (1점)'];
+ check('social items 9–13 show the printed orders and points',
+  JSON.stringify(socialOrder)===JSON.stringify([noFirst,yesFirst,yesFirst,noFirst,yesFirst]));
+ const legacyMaximum=await page.evaluate(()=>{
+  const form=VHM_SURVEYS.find(f=>f.id==='frailty-checklist');
+  // Use the old saved yes/no indices to score all of the higher-weight answers.
+  return SURVEYS.score({form:form.id,answers:[1,1,1,1,1,1,1,1,0,1,1,0,1,3,1]});
+ });
+ check('existing yes/no indices still score without changing the stored answer',legacyMaximum.includes('채점 대상 합계 18/18점'));
  await checklistPanel.locator('summary').click();
  check('both survey sections collapse independently',await page.locator('#surveyName').isHidden()&&await page.locator('#checklistName').isHidden());
  await checklistPanel.locator('summary').click();
@@ -117,7 +129,7 @@ const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
  await page.locator('#consultList > .row').filter({hasText:'가상-노쇠'}).getByRole('button',{name:'열기',exact:true}).click();
  check('saved list opens the correct folded area with its name, original response and score',
   await page.locator('#checklistName').isVisible()&&await page.locator('#checklistName').inputValue()==='가상-노쇠'&&
-  await page.locator('#checklistEditor input[data-q="8"][value="1"]').isChecked()&&(await page.locator('#checklistScore').textContent()).includes('6/13점'));
+  await page.locator('#checklistEditor fieldset').nth(8).getByLabel('아니오 (0점)').isChecked()&&(await page.locator('#checklistScore').textContent()).includes('6/18점'));
  check('survey, checklist and memo backgrounds are yellow',await page.evaluate(()=>[...document.querySelectorAll(
   '[data-survey-panel], #tab-note .nt-layout .nt-yellow-card')].every(el=>getComputedStyle(el).backgroundColor==='rgb(255, 244, 184)')));
  await page.evaluate(()=>{VHM_AUTH.hasDrive=true;});
