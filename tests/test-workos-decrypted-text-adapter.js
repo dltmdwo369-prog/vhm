@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict');
 const {fromDecryptedSyntheticText,verifyMemoRoundTrip}=require('../_dev/phis-simulator/workos-decrypted-text-adapter');
 const {createSyntheticWorkflow}=require('../_dev/phis-simulator/workos-review-readback');
-const original='TEST_WORKOS_001\r\n가상 방문상담: 한글 가나다 · 특수문자 © € &<> \\ / ! \t\n이모지 😀\n끝\r\n';
+const original='TEST_WORKOS_001\r\n가상 방문상담: 한글 가나다 · 특수문자 ① © € &<> \\ / ! \t\n이모지 😀\n끝\r\n';
 const params={plainText:original,registrationNumber:'00000001',consultationDate:'2026-12-10',jobId:'sim-job-workos-0001'};
 const mapped=fromDecryptedSyntheticText(params);
 assert.equal(mapped.job.memo.text,original);
