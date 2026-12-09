@@ -7,15 +7,19 @@ on:
       - 'tests/test-workos-phis-handoff.js'
       - '_dev/phis-simulator/workos-review-readback.js'
       - 'tests/test-workos-review-readback.js'
+      - '_dev/phis-simulator/workos-decrypted-text-adapter.js'
+      - 'tests/test-workos-decrypted-text-adapter.js'
       - '.github/workflows/workos-phis-handoff.yml'
   push:
-    branches: [feature/workos-phis-handoff-contract, feature/workos-synthetic-review-readback]
+    branches: [feature/workos-phis-handoff-contract, feature/workos-synthetic-review-readback, feature/workos-decrypted-text-adapter]
     paths:
       - 'docs/WORKOS_PHIS_PAD_HANDOFF.md'
       - '_dev/phis-simulator/workos-handoff-contract.js'
       - 'tests/test-workos-phis-handoff.js'
       - '_dev/phis-simulator/workos-review-readback.js'
       - 'tests/test-workos-review-readback.js'
+      - '_dev/phis-simulator/workos-decrypted-text-adapter.js'
+      - 'tests/test-workos-decrypted-text-adapter.js'
       - '.github/workflows/workos-phis-handoff.yml'
 permissions:
   contents: read
@@ -31,3 +35,4 @@ jobs:
         run: |
           node tests/test-workos-phis-handoff.js
           node tests/test-workos-review-readback.js
+          node tests/test-workos-decrypted-text-adapter.js
