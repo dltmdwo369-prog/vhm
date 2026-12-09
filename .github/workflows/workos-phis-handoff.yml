@@ -5,13 +5,17 @@ on:
       - 'docs/WORKOS_PHIS_PAD_HANDOFF.md'
       - '_dev/phis-simulator/workos-handoff-contract.js'
       - 'tests/test-workos-phis-handoff.js'
+      - '_dev/phis-simulator/workos-review-readback.js'
+      - 'tests/test-workos-review-readback.js'
       - '.github/workflows/workos-phis-handoff.yml'
   push:
-    branches: [feature/workos-phis-handoff-contract]
+    branches: [feature/workos-phis-handoff-contract, feature/workos-synthetic-review-readback]
     paths:
       - 'docs/WORKOS_PHIS_PAD_HANDOFF.md'
       - '_dev/phis-simulator/workos-handoff-contract.js'
       - 'tests/test-workos-phis-handoff.js'
+      - '_dev/phis-simulator/workos-review-readback.js'
+      - 'tests/test-workos-review-readback.js'
       - '.github/workflows/workos-phis-handoff.yml'
 permissions:
   contents: read
@@ -24,4 +28,6 @@ jobs:
         with:
           node-version: '22'
       - name: Run synthetic contract regression
-        run: node tests/test-workos-phis-handoff.js
+        run: |
+          node tests/test-workos-phis-handoff.js
+          node tests/test-workos-review-readback.js
