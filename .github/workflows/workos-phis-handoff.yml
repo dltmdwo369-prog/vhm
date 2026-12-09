@@ -1,0 +1,27 @@
+name: WorkOS PHIS PAD synthetic handoff
+on:
+  pull_request:
+    paths:
+      - 'docs/WORKOS_PHIS_PAD_HANDOFF.md'
+      - '_dev/phis-simulator/workos-handoff-contract.js'
+      - 'tests/test-workos-phis-handoff.js'
+      - '.github/workflows/workos-phis-handoff.yml'
+  push:
+    branches: [feature/workos-phis-handoff-contract]
+    paths:
+      - 'docs/WORKOS_PHIS_PAD_HANDOFF.md'
+      - '_dev/phis-simulator/workos-handoff-contract.js'
+      - 'tests/test-workos-phis-handoff.js'
+      - '.github/workflows/workos-phis-handoff.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run synthetic contract regression
+        run: node tests/test-workos-phis-handoff.js
