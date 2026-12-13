@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "environment": "PHIS_SIMULATOR_ONLY",
+  "batchVersion": 7,
+  "batchId": "sim-batch-v7-249fa4dd-fd8a-4252-bbb9-000000000001",
+  "jobs": [
+    {
+      "jobId": "sim-job-v7-249fa4dd-fd8a-4252-bbb9-000000000001",
+      "patient": {
+        "name": "김테스트",
+        "birth": "1955-03-12"
+      },
+      "memo": "TEST_WORKOS_001 가상 상담\n원문 \"검증\" 100% 🧪  "
+    },
+    {
+      "jobId": "sim-job-v7-249fa4dd-fd8a-4252-bbb9-000000000002",
+      "patient": {
+        "name": "이가상",
+        "birth": "1960-05-20"
+      },
+      "memo": "TEST_WORKOS_002 가상 상담\n원문 \"검증\" 100% 🧪  "
+    },
+    {
+      "jobId": "sim-job-v7-249fa4dd-fd8a-4252-bbb9-000000000003",
+      "patient": {
+        "name": "박연습",
+        "birth": "1958-09-15"
+      },
+      "memo": "TEST_WORKOS_003 가상 상담\n원문 \"검증\" 100% 🧪  "
+    }
+  ]
+}

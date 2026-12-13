@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = {
+    '/phis-simulator/assets/v8.js': (ROOT / '_dev/phis-simulator/v8.js', 'text/javascript; charset=utf-8'),
     '/phis-simulator/assets/simulator.js': (ROOT / '_dev/phis-simulator/simulator.js', 'text/javascript; charset=utf-8'),
     '/phis-simulator/assets/simulator.css': (ROOT / '_dev/phis-simulator/simulator.css', 'text/css; charset=utf-8'),
     '/phis-simulator/assets/theme.css': (ROOT / 'ui-source/theme-v2.css', 'text/css; charset=utf-8'),
@@ -53,8 +54,10 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path)
         if path.query or path.fragment:
             return self.send(404, b'Not found.')
-        if path.path in {'/phis-simulator', '/phis-simulator/'}:
+        if path.path in {'/phis-simulator', '/phis-simulator/', '/phis-simulator/v8'}:
             source = (ROOT / '_dev/phis-simulator/index.html').read_text(encoding='utf-8')
+            if path.path.endswith('/v8'):
+                source = source.replace('</body>', '<script defer src="/phis-simulator/assets/v8.js"></script></body>')
             body = source.replace('__VHM_DEVELOPMENT_ONLY__', 'enabled-by-local-development-server').encode('utf-8')
             return self.send(200, body, 'text/html; charset=utf-8')
         if path.path in ASSETS:
