@@ -8,8 +8,9 @@
   const LS = 'vhm-notes-tpl';
   const HIRA_MEDICATION_URL = 'https://www.hira.or.kr/rb/dur/form.do?pgmid=HIRAA050300000100';
   const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-3);
+  const safeId = id => typeof id === 'string' && /^[a-zA-Z0-9_-]+$/.test(id) && !['__proto__','constructor','prototype'].includes(id);
   const KINDS = { one: '하나 고르기', many: '여러 개 고르기', num: '숫자 입력', drugs: '약 검색', lead: '입력칸 + 하나 고르기', acute: '여러 개 + 치료중·완치', text: '직접 적기 (+ 빠른 입력)' };
-  const SCHEMA = 18;
+  const SCHEMA = 19;
   const NOTE_ITEMS = ['만성질환', '급성질환', '눈·귀·구강', '눈·귀·구강·관절', '관절'];   // 고른 보기마다 메모 칸 (사용자 요청 2026-11-12)
   const NO_HEAD = ['상담목적'];   // 이 묶음은 '*묶음이름' 머리줄 없이 (서두 줄이 이미 *로 시작)
   const ACUTE_ST = ['치료중', '완치'];   // 누를 때마다: 치료중 → 완치 → 해제
@@ -37,6 +38,13 @@
     { label: '키', unit: 'cm' }, { label: '몸무게', unit: 'kg' }, { label: 'BMI', unit: 'kg/m²', calc: 'bmi' }] });
   // 서두: 입력칸 문장 + 고른 보기 → '신규등록을 위해 방문함.'
   const leadItem = () => ({ id: uid(), group: '상담목적', label: '서두', kind: 'lead', options: [{ label: '방문함', text: '방문함.' }, { label: '내소함', text: '내소함.' }, { label: '동행방문함', text: '동행방문함.' }], fields: [], template: '*' });
+  const CONSENT_ID = 'vhm-consent';
+  const CONSENT_FORMS = ['선별조사', '개인정보동의서'];
+  const CONSENT_METHODS = ['전자', '종이'];
+  const consentItem = () => ({
+    id: CONSENT_ID, group: '상담목적', label: '동의서', kind: 'num', options: [], template: '',
+    fields: CONSENT_FORMS.map(label => ({label, unit:'', type:'pick', options:CONSENT_METHODS.join(',')}))
+  });
   // 당화혈색소: 대한당뇨병학회 진단기준 — 정상 <5.7%, 당뇨병 전단계 5.7~6.4%(주의), 당뇨병 ≥6.5%(높음)
   const a1cItem = () => ({ id: uid(), group: 'Vital', label: '당화혈색소', kind: 'num', options: [], template: '-HbA1c: {1}%', fields: [{ label: 'HbA1c', unit: '%', range: { min: '', max: '5.6', warn: '6.4' } }] });
   const DISEASES = ['고혈압', '당뇨병', '이상지질혈증', '관절염', '척추질환', '골다공증', '뇌졸중', '심장질환', '치매', '암', '만성폐질환', '만성콩팥병', '갑상선질환', '전립선비대증', '우울증'];
@@ -60,6 +68,7 @@
     const base = { schema: SCHEMA, updatedAt: null, defaultsPending: true, joiner: ' ', flagInMemo: false, dash: true, drugs: [], supps: [], items: [
       leadItem(),
       textItem('상담목적', '상담 내용', '{입력}', [], '예: 최근 혈압 조절 안 된다고 하여 혈압 측정 및 상담함.'),
+      consentItem(),
       num('Vital', 'Vital', [
         { label: '수축기', unit: 'mmHg', range: R(90, 119, 139) },
         { label: '이완기', unit: 'mmHg', range: R(60, 79, 89) },
@@ -146,6 +155,10 @@
   }
   function clean(d, merge = true) {
     const base = defaults(!merge); if (!d || !Array.isArray(d.items)) return base;
+    // IDs are used in attribute values, DOM selectors and draft object keys.
+    if (d.items.some(item => !item || (item.id != null && item.id !== '' && !safeId(item.id)))) {
+      throw new Error('질문 항목 ID 형식이 올바르지 않습니다.');
+    }
     if (d.defaultsPending && !(d.schema >= 2)) return base;   // 아직 손대지 않은 예전 임시 틀은 새 기본 틀로
     const rg = r => ({ min: String((r && r.min) ?? '').slice(0, 8), max: String((r && r.max) ?? '').slice(0, 8), warn: String((r && r.warn) ?? '').slice(0, 8) });
     const out = { schema: SCHEMA, updatedAt: d.updatedAt || null, defaultsPending: !!d.defaultsPending, joiner: d.joiner === '\n' ? '\n' : ' ', flagInMemo: !!d.flagInMemo, dash: d.schema >= 11 ? d.dash !== false : true,
@@ -199,6 +212,10 @@
     if (!(d.schema >= 14)) out.items.forEach(i => { if (NOTE_ITEMS.includes(i.label) && ['many', 'acute', 'num'].includes(i.kind)) i.notes = true; });   // 사용자 요청(2026-11-10): 상담기록 순서대로 묶음 재배치
     if (!(d.schema >= 17)) out.items.forEach(i => { if (i.group === '건강상담' && ['one','many','num'].includes(i.kind)) i.notes = true; });
     if (merge && !(d.schema >= 18)) mergeAssessment(out);
+    if (!(d.schema >= 19) && !out.items.some(i => i.id === CONSENT_ID)) {
+      const afterPurpose = out.items.map(i => i.group).lastIndexOf('상담목적');
+      out.items.splice(afterPurpose + 1, 0, consentItem());
+    }
     return out;
   }
   // 예전 틀 → 새 묶음 순서. 같은 이름 항목은 사용자가 고친 보기 문장·정상 범위를 이어받고, 직접 추가한 항목은 알맞은 묶음 끝에 붙임
@@ -251,6 +268,13 @@
   /* ---------- 문장 만들기 ---------- */
   function sentenceOf(it) {
     const p = N.pick[it.id];
+    if (it.id === CONSENT_ID) {
+      const signed = it.fields.map((field, index) => {
+        const method = p?.[index];
+        return CONSENT_METHODS.includes(method) ? `${field.label}(${method}+)` : '';
+      }).filter(Boolean);
+      return signed.length ? '-동의서: ' + signed.join(', ') : '';
+    }
     if (it.kind === 'drugs') { const a = (p || []).filter(x => x.name.trim()); if (!a.length) return ''; const list = a.map(x => x.name.trim() + (x.note.trim() ? '(' + x.note.trim() + ')' : '')).join(', '); return (it.template || '{목록}').includes('{목록}') ? it.template.replace('{목록}', list) : list; }
     if (it.kind === 'lead') { const t = String(N.lead[it.id] || '').trim(), o = p != null ? it.options[p] : null; const body = [t, o ? o.text.trim() : ''].filter(Boolean).join(' '); return body ? (it.template || '') + body : ''; }
     if (it.kind === 'text') { const t = String(N.lead[it.id] || '').trim(); if (!t) return ''; return (it.template || '{입력}').includes('{입력}') ? it.template.replace('{입력}', t) : it.template + ' ' + t; }
@@ -764,6 +788,7 @@
 
   /* ---------- 이벤트 ---------- */
   function bind() {
+    bindConsultationTab('#tab-note, #ntDlg, #ntOrderDlg');
     const b = box();
     b.addEventListener('click', async ev => {
       const t = ev.target.closest('button,[data-edit]'); if (!t) return;
@@ -905,7 +930,6 @@
   }
   function validateSaved(d) {
     if (!d || !d.tpl || !Array.isArray(d.tpl.items) || d.tpl.items.length > 300 || typeof d.out !== 'string' || d.out.length > 100000) throw new Error('저장된 상담메모 형식이 올바르지 않습니다.');
-    const safeId = id => typeof id === 'string' && /^[a-zA-Z0-9_-]+$/.test(id) && !['__proto__','constructor','prototype'].includes(id);
     if (!d.tpl.items.every(i => i && safeId(i.id) && Array.isArray(i.options) && Array.isArray(i.fields))) throw new Error('질문 항목 ID 또는 형식이 올바르지 않습니다.');
     const tpl = clean(d.tpl, false), pick = d.pick || {};
     for (const it of tpl.items) {

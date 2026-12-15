@@ -34,7 +34,7 @@ function score(d){const checklist=forms.find(f=>f.id===d.form&&f.checklist);if(c
 function mount(){
  const host=document.querySelector('#surveyTools');
  if(!host)return;
- host.innerHTML=[['survey','기초조사표 작성·저장'],['checklist','체크리스트 작성·저장']].map(([section,title])=>
+ host.innerHTML=[['survey','기초조사표 작성·저장'],['checklist','선별조사표·체크리스트 작성·저장']].map(([section,title])=>
   `<details class="card nt-yellow-card nt-survey-panel" data-survey-panel="${section}"${panelsOpen[section]?' open':''}>
     <summary>${title}</summary>
     <div class="row nt-survey-actions" id="${section}Buttons">${forms.filter(f=>!!f.checklist===(section==='checklist')).map(f=>

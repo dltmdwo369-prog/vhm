@@ -40,6 +40,34 @@ const server = http.createServer((req, res) => {
     const nextAfterRedraw = await page.locator('.nt-forms a').first().evaluate(el => el === document.activeElement);
     await page.locator('[data-ntview="write"]').press('Enter');
     check('Tab/Shift+Tab: 수치, 읽기 전용 BMI, 선택 버튼 및 다시 그린 화면에서 순서 유지', nextVital && priorVital && bmiFocused && eyeFocused && viewFocused && nextAfterRedraw);
+    const consent = (k,method) => page.locator(`[data-pickf="vhm-consent"][data-k="${k}"][data-v="${method}"]`);
+    await consent(1,'종이').click();
+    const onlyPrivacy = await page.inputValue('#ntOut');
+    await consent(0,'종이').click();
+    const bothPaper = await page.inputValue('#ntOut');
+    await consent(0,'전자').click();
+    const mixed = await page.inputValue('#ntOut');
+    const savedConsent = await page.evaluate(() => NOTES.snapshot());
+    await page.locator('#ntClear').click();
+    const cleared = await page.inputValue('#ntOut');
+    await page.evaluate(snapshot => NOTES.restoreSaved(snapshot),savedConsent);
+    check('동의서: 개별 기록, 종이·전자 선택, 저장본 복원 및 다음 대상자 초기화',
+      onlyPrivacy === '-동의서: 개인정보동의서(종이+)' &&
+      bothPaper === '-동의서: 선별조사(종이+), 개인정보동의서(종이+)' &&
+      mixed === '-동의서: 선별조사(전자+), 개인정보동의서(종이+)' &&
+      !cleared && (await page.inputValue('#ntOut')) === mixed &&
+      (await consent(0,'전자').getAttribute('aria-pressed')) === 'true' &&
+      (await consent(0,'종이').getAttribute('aria-pressed')) === 'false');
+    const oldTemplate = await page.evaluate(snapshot => {
+      snapshot.tpl.schema = 18;
+      snapshot.tpl.items = snapshot.tpl.items.filter(item => item.id !== 'vhm-consent');
+      snapshot.tpl.items[0].label = '개인 서두';
+      delete snapshot.pick['vhm-consent'];
+      const migrated = NOTES.validateSaved(snapshot);
+      return migrated.items[0].label === '개인 서두' && migrated.items.filter(item => item.id === 'vhm-consent').length === 1;
+    },savedConsent);
+    check('기존 상담 틀의 맞춤 항목을 보존하고 동의서 추가',oldTemplate);
+    await page.locator('#ntClear').click();
     await page.fill(V(0), '120'); await page.fill(V(1), '60'); await page.fill(V(2), '80'); await page.fill(V(3), '120'); await bst('공복');
     let out = await page.inputValue('#ntOut');
     check('Vital 형식: *Vital / -BP: 120/60mmHg, PR: 80회/분, BST(공복): 120mg/dL', out === '*Vital\n-BP: 120/60mmHg, PR: 80회/분, BST(공복): 120mg/dL', JSON.stringify(out));
@@ -364,7 +392,7 @@ const server = http.createServer((req, res) => {
     await page.reload(); await page.click('[data-tab="note"]'); await page.waitForSelector('#ntOut');
     const mig2 = await page.evaluate(() => { const it = NOTES._state.tpl.items, gs = []; it.forEach(i => { if (!gs.includes(i.group)) gs.push(i.group); });
       return { gs: gs.join('>'), first: it[0].kind, txt: it.find(i => i.label === '수면').options[0].text, w: it.some(i => i.label === '체중'), body: (it.find(i => i.label === '신체계측') || {}).group, act: !!it.find(i => i.label === '신체활동'), cist: it.findIndex(i => i.label === 'CIST 치매검사') === it.findIndex(i => i.label === '건강검진') + 1, bal: it.findIndex(i => i.label === '평형성') === it.findIndex(i => i.label === '악력') + 1 && it.findIndex(i => i.label === 'Mini-Cog') === it.findIndex(i => i.label === '악력') + 2, drugs: it.filter(i => i.kind === 'drugs').length, schema: NOTES._state.tpl.schema }; });
-    check('예전 틀 → 상담기록 순서로 재배치, 고친 문장 유지, 체중→신체계측, 운동→신체활동', mig2.gs === '상담목적>Vital>주질환>복약>신체계측 및 신체사정>건강상담>생활습관>서비스제공>기타사항' && mig2.first === 'lead' && mig2.txt === '가상 고친 문장.' && !mig2.w && mig2.body === '신체계측 및 신체사정' && mig2.act && mig2.drugs === 2 && mig2.schema === 18 && mig2.bal && mig2.cist, JSON.stringify(mig2));
+    check('예전 틀 → 상담기록 순서로 재배치, 고친 문장 유지, 체중→신체계측, 운동→신체활동', mig2.gs === '상담목적>Vital>주질환>복약>신체계측 및 신체사정>건강상담>생활습관>서비스제공>기타사항' && mig2.first === 'lead' && mig2.txt === '가상 고친 문장.' && !mig2.w && mig2.body === '신체계측 및 신체사정' && mig2.act && mig2.drugs === 2 && mig2.schema === 19 && mig2.bal && mig2.cist, JSON.stringify(mig2));
     await page.evaluate(() => { const d = JSON.parse(JSON.stringify(NOTES._state.tpl)); d.items.find(i => i.kind === 'drugs').template = '복용약: {목록}'; localStorage.setItem('vhm-notes-tpl', JSON.stringify(d)); });
     await page.reload(); await page.click('[data-tab="note"]'); await page.waitForSelector('#ntOut');
     await page.click(`${lab('처방약')} [data-dq]`); await page.keyboard.type('노바'); await page.keyboard.press('Enter');
@@ -441,7 +469,7 @@ const server = http.createServer((req, res) => {
     const hcMigration=await hc.evaluate(async()=>{
       const d=NOTES.snapshot().tpl;d.schema=16;const i=d.items.find(i=>i.label==='통증');const id=i.id;i.options[1].text='가상 개인 통증 문장.';delete i.notes;
       localStorage.setItem('vhm-notes-tpl',JSON.stringify(d));NOTES.resetSession();await NOTES.open();
-      const next=NOTES._state.tpl.items.find(i=>i.id===id);return next&&next.notes&&next.options[1].text==='가상 개인 통증 문장.'&&NOTES._state.tpl.schema===18;
+      const next=NOTES._state.tpl.items.find(i=>i.id===id);return next&&next.notes&&next.options[1].text==='가상 개인 통증 문장.'&&NOTES._state.tpl.schema===19;
     });
     check('구형 건강상담 질문은 ID·맞춤 문장 보존해 코멘트 활성화',hcMigration);
     await row('통증').locator('.nt-chip:text-is("있음")').click();await row('통증').locator('.nt-notes input').fill('가상 개인 코멘트');
