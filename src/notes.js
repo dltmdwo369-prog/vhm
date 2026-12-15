@@ -769,6 +769,7 @@
 
   /* ---------- 이벤트 ---------- */
   function bind() {
+    bindConsultationTab('#tab-note, #ntDlg, #ntOrderDlg');
     const b = box();
     b.addEventListener('click', async ev => {
       const t = ev.target.closest('button,[data-edit]'); if (!t) return;

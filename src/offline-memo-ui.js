@@ -1,6 +1,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const codec = OfflineMemoCode;
+  bindConsultationTab('main');
   let generation = 0;
   let locked = false;
   let busy = false;
@@ -167,8 +168,10 @@
     if ($('restoredText').dataset.fileId) $('restoredText').dataset.stage = 'EDITED_FOR_REVIEW';
   });
   function run(work, display) {
-    return async () => {
+    return async event => {
       if (busy || locked || !supported) return;
+      const action = event.currentTarget;
+      const hadFocus = document.activeElement === action;
       const current = ++generation;
       setBusy(true);
       status('처리 중…');
@@ -178,7 +181,10 @@
       } catch (error) {
         if (current === generation) status(error instanceof Error && error.name === 'Error' ? error.message : '전송 데이터를 처리하지 못했습니다.', true);
       } finally {
-        if (current === generation) setBusy(false);
+        if (current === generation) {
+          setBusy(false);
+          if (hadFocus && document.activeElement === document.body) action.focus();
+        }
       }
     };
   }

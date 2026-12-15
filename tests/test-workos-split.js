@@ -40,6 +40,16 @@ const restore = (page,name,buffer,passphrase = password) => page.locator('#incom
   });
 const status = (page,pattern) => page.waitForFunction(source =>
   new RegExp(source).test(document.querySelector('#status').textContent),pattern.source);
+async function tabTo(page, key, target) {
+  await page.keyboard.press(key);
+  assert(await target.evaluate(element => element === document.activeElement),key + ' must focus ' + target);
+  assert.equal(await page.evaluate(() => window.consultationTabHandled), true);
+}
+async function observeTab(page) {
+  await page.evaluate(() => window.addEventListener('keydown',event => {
+    if (event.key === 'Tab') window.consultationTabHandled = event.defaultPrevented;
+  }));
+}
 const safePage = async (browser,allowed) => {
   const context = await browser.newContext({acceptDownloads:true,serviceWorkers:'block'});
   const requests = [], errors = [];
@@ -146,6 +156,22 @@ async function testSecure(browser,base) {
   }
   await page.click('#sendMode');
   pass('Secure send and receive fit four viewport widths');
+  await observeTab(page);
+  await page.locator('#freeText').focus();
+  await tabTo(page,'Tab',page.locator('#reviewedText'));
+  await tabTo(page,'Tab',page.locator('#filePassword'));
+  await tabTo(page,'Tab',page.locator('#filePasswordConfirm'));
+  await tabTo(page,'Tab',page.locator('#generateFile'));
+  await tabTo(page,'Tab',page.locator('#newDraft')); // Skip the unavailable download link.
+  await tabTo(page,'Shift+Tab',page.locator('#generateFile'));
+  await page.click('#receiveMode');
+  await page.locator('#incomingFile').focus();
+  await tabTo(page,'Tab',page.locator('#importPassword'));
+  await tabTo(page,'Tab',page.locator('#importFile'));
+  await tabTo(page,'Tab',page.locator('#receivePanel summary'));
+  await tabTo(page,'Tab',page.locator('#restoredText')); // Skip collapsed code controls.
+  await page.click('#sendMode');
+  pass('Secure explicitly moves hardware Tab focus through both forms and skips unavailable controls');
   await page.locator('#standardChoices input').first().check();
   await page.click('#appendPhrases');
   assert((await page.inputValue('#freeText')).length > 0);
@@ -154,10 +180,11 @@ async function testSecure(browser,base) {
     await page.check('#reviewedText');
     await page.fill('#filePassword',password);
     await page.fill('#filePasswordConfirm',password);
-    await page.click('#generateFile');
+    await page.locator('#generateFile').press('Enter');
     await status(page,/암호화 완료/);
     const event = page.waitForEvent('download');
-    await page.click('#saveEncryptedFile');
+    await tabTo(page,'Tab',page.locator('#saveEncryptedFile'));
+    await page.keyboard.press('Enter');
     const download = await event;
     assert.match(download.suggestedFilename(),/^consultation-[a-f0-9]{16}\.vhmx$/);
     return fs.readFileSync(await download.path());
@@ -300,6 +327,29 @@ async function testLegacyTemplateGuard(browser,base) {
   assert.deepEqual(result,{localUnchanged:true,remoteWrites:0,invalidRendered:false});
   assert.deepEqual(errors,[]);
   pass('legacy template schema rejects an invalid attribute identifier without overwriting either source');
+
+  await page.click('[data-tab="note"]');
+  await page.locator('#ntOut').waitFor({state:'visible'});
+  await observeTab(page);
+  await page.locator('#ntExtra').focus();
+  await tabTo(page,'Tab',page.locator('#ntOut'));
+  await tabTo(page,'Shift+Tab',page.locator('#ntExtra'));
+  const checklist = page.locator('[data-survey-panel="checklist"]');
+  await checklist.locator('[data-survey="frailty-checklist"]').click();
+  await checklist.locator('summary').click();
+  await checklist.locator('summary').focus();
+  await tabTo(page,'Tab',page.locator('#ntReferrals')); // Closed checklist fields are skipped.
+  await checklist.locator('summary').press('Enter');
+  await checklist.locator('#checklistName').focus();
+  const answers = checklist.locator('fieldset').first().locator('input[type=radio]');
+  await tabTo(page,'Tab',answers.nth(0));
+  await tabTo(page,'Tab',answers.nth(1));
+  await page.keyboard.press('Space');
+  assert.equal(await answers.nth(1).isChecked(),true);
+  await tabTo(page,'Shift+Tab',answers.nth(0));
+  await tabTo(page,'Shift+Tab',checklist.locator('#checklistName'));
+  assert.deepEqual(errors,[]);
+  pass('legacy consultation fields and individual checklist choices remain reachable in both directions');
   await context.close();
 }
 

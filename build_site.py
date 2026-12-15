@@ -291,7 +291,7 @@ rep('<section id="tab-set"', '<section id="tab-feedback" class="page" hidden></s
 rep("['cal','note','phis','link','box','edu','arch','set']", "['cal','note','phis','link','box','edu','arch','set','feedback','feedback-admin']")
 rep("  if (name === 'link' && window.LINKS)", "  if ((name === 'feedback' || name === 'feedback-admin') && window.FEEDBACK) FEEDBACK.open(name === 'feedback-admin');\n  if (name === 'link' && window.LINKS)")
 s = s.replace('</body>', '<script>\n' + open(H + 'src/feedback-images.js', encoding='utf-8').read() + '\n</script>\n<script>\n' + open(H + 'src/feedback.js', encoding='utf-8').read() + '\n</script>\n</body>', 1)
-notes = open(H + 'src/drugs.js', encoding='utf-8').read() + '\n' + open(H + 'src/supps.js', encoding='utf-8').read() + '\n' + open(H + 'src/notes.js', encoding='utf-8').read()
+notes = open(H + 'src/consultation-tab.js', encoding='utf-8').read() + '\n' + open(H + 'src/drugs.js', encoding='utf-8').read() + '\n' + open(H + 'src/supps.js', encoding='utf-8').read() + '\n' + open(H + 'src/notes.js', encoding='utf-8').read()
 s = s.replace('</script>\n</body>', '</script>\n<script>\n' + links + '\n</script>\n<script>\n' + notes + '\n</script>\n<script>\n' + open(H + 'src/archive.js', encoding='utf-8').read() + '\n</script>\n</body>', 1)
 s = s.replace('</body>', '<script>\n' + open(H + 'src/drive-account.js', encoding='utf-8').read() + '\n</script>\n</body>', 1)
 s = s.replace('</body>', '<script>\n' + open(H + 'src/features.js', encoding='utf-8').read() + '\n</script>\n</body>', 1)

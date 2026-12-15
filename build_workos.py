@@ -68,7 +68,7 @@ def csp_hash(value):
 
 def build_secure(output):
     template = read("ui-source/OfflineMemo.html")
-    names = ("offline-memo-dictionary.js", "offline-memo-code.js", "offline-memo-ui.js")
+    names = ("consultation-tab.js", "offline-memo-dictionary.js", "offline-memo-code.js", "offline-memo-ui.js")
     script = "\n" + "\n".join(read(f"src/{name}") for name in names) + "\n"
     if "</script" in script.lower():
         raise ValueError("Unexpected embedded script end tag")
