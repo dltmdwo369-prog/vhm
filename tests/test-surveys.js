@@ -14,6 +14,10 @@ const server=http.createServer((req,res)=>{
 let checks=0; function check(name,ok){assert.ok(ok,name);console.log('PASS '+name);checks++;}
 const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aOuoAAAAASUVORK5CYII=','base64');
 (async()=>{
+ const published = fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
+ const built = fs.readFileSync(path.join(ROOT,'site','index.html'),'utf8');
+ check('Pages entry point matches the source-built survey and checklist UI',
+   published===built && published.includes('frailty-checklist') && published.includes('ai-iot-checklist'));
  await new Promise(r=>server.listen(0,r));
  const browser=await chromium.launch({executablePath:process.env.VHM_CHROMIUM||'/usr/bin/chromium'});
  try{

@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
 EDUCATION = (
     "becom-c-elder-screening-checklist.pdf", "cad.pdf", "cancer.pdf",
-    "constipation.pdf", "dialysis.pdf", "dm.pdf", "elder-guide.pdf",
+    "constipation.pdf", "dialysis.pdf", "dkd-potassium.pdf", "dm.pdf", "elder-guide.pdf",
     "electrolyte.pdf", "htn.pdf", "lipid.pdf", "nurse-evidence.pdf", "oa.pdf", "spine.pdf",
 )
 FORMS = (

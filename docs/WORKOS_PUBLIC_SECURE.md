@@ -6,7 +6,7 @@
 
 - `npm run build:workos`로 Public 정적 사이트 `dist/public/`와 Secure 단일 파일 `dist/secure/offline-memo.html`을 생성한다. `python3 build_workos.py public` 또는 `python3 build_workos.py secure`로 각각 생성할 수 있다.
 - Public을 검증할 때는 `dist/public/`만 로컬 정적 서버의 문서 루트로 지정한다. Secure는 지원되는 브라우저에서 HTML 파일을 직접 연다. 브라우저가 로컬 파일에서 Web Crypto를 막으면 기관이 승인한 실행 방식이 필요하다.
-- 기존 `python3 build_site.py`의 기본 산출물은 `site/`다. 이 브랜치는 추적 중인 기존 배포 HTML을 기준 버전으로 보존한다. `--output` 옵션은 가상 Legacy 검증용 산출물을 별도로 생성한다.
+- 기존 `python3 build_site.py`의 기본 산출물은 `site/`다. 기존 사이트 수정 시 배포 진입점 index.html과 site/index.html을 같은 소스로 빌드한다. `--output` 옵션은 가상 Legacy 검증용 산출물을 별도로 생성한다.
 - Pages는 현재 저장소 루트를 게시한다. 이번의 `dist/`는 Git 추적에서 제외된다. 운영 전환 때에는 `dist/public/`만 게시하는 승인된 배포 경로가 필요하다. Secure, Legacy, PAD 개발 자료를 공개 산출물에서 제외한다.
 
 ## 데이터 흐름

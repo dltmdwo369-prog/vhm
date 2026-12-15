@@ -71,7 +71,7 @@ function probeStorage() {
 async function testPublic(browser,base) {
   const {page,context,requests,errors} = await safePage(browser,url => url.startsWith(base));
   await page.goto(base);
-  assert.equal(await page.locator('.edu-card').count(),14);
+  assert.equal(await page.locator('.edu-card').count(),15);
   await page.fill('#eduQuery','콩팥');
   await page.click('[data-edu-audience="why"]');
   await page.click('.edu-card[data-ho="dialysis"]');
