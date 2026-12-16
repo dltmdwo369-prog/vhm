@@ -746,7 +746,13 @@ body input,body textarea,body select,#tab-note input,#tab-note textarea{font-siz
 <button id="prepare">암호화 파일 만들기</button>
 <button id="reset">화면 비우기</button><p id="status" role="status"></p>
 <label for="outPassword">생성한 전송 암호</label><input id="outPassword" readonly autocomplete="off"><p>공유 화면에서 통합메일 앱을 선택하고 직접 발송하세요. 전송 암호는 첨부파일과 다른 승인 경로로 전달하세요.</p><button id="share" hidden>암호화 파일 공유</button><a id="download" hidden>파일 내려받기</a>
-</main><script>
+<details id="draftVault"><summary>암호화 초안 보관함</summary>
+<p>잠금 암호를 잊거나 브라우저 저장소를 삭제하면 초안을 복구할 수 없습니다. 전송 암호와 다른 잠금 암호를 사용하세요.</p>
+<label for="draftPassword">초안 잠금 암호</label><input id="draftPassword" type="password" autocomplete="off">
+<button id="draftSave" type="button">새 초안 저장</button>
+<label for="draftList">저장한 초안</label><select id="draftList"></select>
+<button id="draftOpen" type="button">선택한 초안 열기</button>
+<button id="draftDelete" type="button">선택한 초안 삭제</button><p id="draftStatus" role="status"></p></details></main><script>
 // Published IDs are immutable within a version. Bump the version for any mapping change.
 // Phrases are drawn from the default medication, health education and follow-up items in notes.js.
 const OFFLINE_DICTIONARY = Object.freeze({
@@ -2095,6 +2101,99 @@ window.VHM_SUPPS = [
       message('');
     });
   }
+  const vault = $('draftVault');
+  const pass = $('draftPassword');
+  const list = $('draftList');
+  const notice = $('draftStatus');
+  const storagePrefix = 'vhm-operation-draft-v1:';
+  const bytesToBase64 = bytes => btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''));
+  const base64ToBytes = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
+  const textEncoder = new TextEncoder();
+  const textDecoder = new TextDecoder('utf-8', {fatal:true});
+  async function vaultKey(password, salt, usage) {
+    const material = await crypto.subtle.importKey('raw', textEncoder.encode(password), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({name:'PBKDF2', hash:'SHA-256', salt, iterations:600000},
+      material, {name:'AES-GCM',length:256}, false, [usage]);
+  }
+  function refreshDrafts() {
+    list.replaceChildren(new Option('저장된 초안 선택', ''));
+    Object.keys(localStorage).filter(key => key.startsWith(storagePrefix)).sort().reverse().forEach(key => {
+      const timestamp = Number(key.slice(storagePrefix.length).split('-')[0]);
+      list.add(new Option(new Date(timestamp).toLocaleString('ko-KR'), key));
+    });
+  }
+  let vaultBusy = false, vaultEpoch = 0;
+  addEventListener('pagehide', () => { vaultEpoch++; pass.value=''; });
+  function unlockAction(handler) {
+    return async () => {
+      if (vaultBusy) return;
+      const password = pass.value;
+      pass.value = '';
+      if (password.length < 16) { notice.textContent = '초안 잠금 암호는 16자 이상 입력하세요.'; return; }
+      vaultBusy = true;
+      const epoch = vaultEpoch, pageRevision = revision;
+      try { await handler(password, () => epoch === vaultEpoch && pageRevision === revision); }
+      catch { notice.textContent = '초안을 처리하지 못했습니다. 잠금 암호와 기기 저장 공간을 확인하세요.'; }
+      finally { vaultBusy = false; }
+    };
+  }
+  $('draftSave').onclick = unlockAction(async (password, current) => {
+    const snapshot = NOTES.snapshot();
+    const registration = $('registration').value, date = $('date').value;
+    if (!/^[0-9]{8}$/.test(registration) || !date || !snapshot.out.trim()) {
+      notice.textContent = '등록번호, 상담일, 메모를 입력하세요.'; return;
+    }
+    const file = shareFile, transferPassword = file ? $('outPassword').value : '';
+    if (transferPassword && password === transferPassword) {
+      notice.textContent = '전송 암호와 다른 잠금 암호를 사용하세요.'; return;
+    }
+    const ready = file ? {name:file.name, bytes:bytesToBase64(new Uint8Array(await file.arrayBuffer())), password:transferPassword} : null;
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await vaultKey(password, salt, 'encrypt');
+    const keyName = storagePrefix + Date.now() + '-' + bytesToBase64(crypto.getRandomValues(new Uint8Array(12)));
+    const encrypted = await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:textEncoder.encode(keyName)},
+      key,textEncoder.encode(JSON.stringify({registration,date,snapshot,ready})));
+    if (!current()) return;
+    localStorage.setItem(keyName,JSON.stringify({salt:bytesToBase64(salt),iv:bytesToBase64(iv),data:bytesToBase64(new Uint8Array(encrypted))}));
+    refreshDrafts();
+    list.value = keyName;
+    notice.textContent = '암호화된 초안을 이 기기에 저장했습니다.';
+  });
+  $('draftOpen').onclick = unlockAction(async (password, current) => {
+    if (!list.value || !list.value.startsWith(storagePrefix)) throw new Error();
+    if ($('ntOut')?.value && !confirm('현재 화면의 내용을 선택한 초안으로 바꿀까요?')) return;
+    const keyName = list.value;
+    const envelope = JSON.parse(localStorage.getItem(keyName));
+    const key = await vaultKey(password,base64ToBytes(envelope.salt),'decrypt');
+    const clear = await crypto.subtle.decrypt({name:'AES-GCM',iv:base64ToBytes(envelope.iv),additionalData:textEncoder.encode(keyName)},key,base64ToBytes(envelope.data));
+    const record = JSON.parse(textDecoder.decode(clear));
+    if (!/^[0-9]{8}$/.test(record.registration)) throw new Error();
+    NOTES.validateSaved(record.snapshot);
+    if (!current()) return;
+    reset();
+    $('registration').value = record.registration;
+    $('date').value = record.date;
+    NOTES.restoreSaved(record.snapshot);
+    if (record.ready) {
+      if (!/^consultation-prod-[0-9a-f]{32}\.vhmx$/.test(record.ready.name)) throw new Error();
+      $('outPassword').value = record.ready.password;
+      offer(new File([base64ToBytes(record.ready.bytes)],record.ready.name,{type:'application/octet-stream'}),true);
+    }
+    notice.textContent = '초안을 열었습니다.';
+  });
+  $('draftDelete').onclick = () => {
+    if (vaultBusy || !list.value.startsWith(storagePrefix) || !confirm('선택한 초안을 삭제할까요?')) return;
+    localStorage.removeItem(list.value);
+    refreshDrafts();
+    notice.textContent = '선택한 초안을 삭제했습니다.';
+  };
+  vault.addEventListener('toggle', () => {
+    if (vault.open) {
+      try { refreshDrafts(); }
+      catch { notice.textContent = '이 브라우저에서는 초안 저장소를 열 수 없습니다.'; }
+    } else pass.value = '';
+  });
+
   if (mode === 'ipad') {
     $('prepare').onclick = () => prepare(async present => {
       const job = SecureSynthetic.create($('registration').value, $('date').value, $('ntOut').value);
