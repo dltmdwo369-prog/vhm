@@ -738,7 +738,7 @@ body input,body textarea,body select,#tab-note input,#tab-note textarea{font-siz
 @media(max-width:900px){#tab-note .nt-outcard{position:static}#tab-note #ntOut{height:38vh;max-height:none}main{padding:10px}}
 </style></head><body data-mode="ipad"><main>
 <h1>VHM Secure 합성 상담 공유</h1><p>기관 승인 시험 환경에서 합성 데이터만 사용합니다.</p>
-<label for="registration">시험 등록번호</label><select id="registration" data-clear-on-change><option value="">선택</option><option>00053839</option><option>00075163</option></select><label for="date">상담일</label><input id="date" type="date" data-clear-on-change><nav id="jump"><button id="start">항목으로</button><select id="groups" aria-label="묶음 이동"></select><button id="end">원문 · 암호화</button></nav><div id="feedback" role="status"></div><section id="tab-note"></section><dialog id="ntDlg" class="wide">
+<label for="registration">시험 등록번호</label><input id="registration" type="text" inputmode="numeric" autocomplete="off" maxlength="8" pattern="[0-9]{8}" data-clear-on-change aria-describedby="registrationHint"><p id="registrationHint">승인된 합성 등록번호 8자리를 앞자리 0까지 입력하세요.</p><label for="date">상담일</label><input id="date" type="date" data-clear-on-change><nav id="jump"><button id="start">항목으로</button><select id="groups" aria-label="묶음 이동"></select><button id="end">원문 · 암호화</button></nav><div id="feedback" role="status"></div><section id="tab-note"></section><dialog id="ntDlg" class="wide">
   <div class="dlg-head"><h3 id="ntDlgTitle">항목</h3><button type="button" class="link" data-close>닫기</button></div>
   <div class="dlg-body" id="ntDlgBody"></div>
   <div class="dlg-foot"><button type="button" class="danger" id="ntDel">삭제</button><div class="right"><button type="button" data-close>취소</button><button type="button" class="primary" id="ntSave">저장</button></div></div>
@@ -2159,5 +2159,3 @@ document.addEventListener('DOMContentLoaded',async()=>{
 });
 
 </script></body></html>
-
-[executed on device: DESKTOP-V5UHBZD (0ff0374d-37da-48a0-b762-44ea871cc461)]
